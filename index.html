@@ -42,8 +42,9 @@ p { margin: 0; }
 header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
 .field { display: flex; flex-direction: column; gap: 4px; }
-select, input[type=text], button { font: inherit; color: var(--ink); }
-select, input[type=text] { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+select, input[type=text], input[type=number], button { font: inherit; color: var(--ink); }
+select, input[type=text], input[type=number] { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+input[type=number] { width: 90px; }
 input[type=range] { accent-color: var(--blue); width: 140px; }
 button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--ink); }
@@ -60,6 +61,7 @@ button.primary { background: var(--ink); color: var(--paper); border-color: var(
 .tile { flex: 0 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 8px 10px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
 .tile .name { font-family: var(--mono); font-weight: 600; font-size: 17px; }
+.tile .time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tile .index { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .tile.read { border-bottom: 4px solid var(--orange); }
 .tile.selected { background: var(--blue-soft); border-color: var(--blue); }
@@ -69,6 +71,7 @@ button.primary { background: var(--ink); color: var(--paper); border-color: var(
 .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); }
 .swatch { display: inline-block; width: 18px; height: 4px; background: var(--orange); vertical-align: middle; margin-right: 6px; }
 .swatch.blue { background: var(--blue); height: 10px; border-radius: 2px; }
+.timing { align-items: flex-end; }
 .transport { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .methods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 1040px) { .methods { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -152,6 +155,21 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
       <span><span class="swatch blue"></span>selected chord</span>
       <span>Click a chord to change it.</span>
     </div>
+    <div class="row" id="continue">
+      <span class="label">Continue</span>
+      <button id="continue-one" type="button" class="primary">Add one chord</button>
+      <button id="continue-four" type="button">Add four</button>
+      <button id="suggest" type="button" aria-expanded="false">Show suggestions</button>
+    </div>
+    <div class="choices" id="suggestions" hidden></div>
+    <div class="row timing">
+      <div class="field"><label class="label" for="beats">Time on the selected chord (beats)</label>
+        <select id="beats" disabled></select></div>
+      <button id="beats-all" type="button" disabled>Same for all chords</button>
+      <div class="field"><label class="label" for="tempo">Tempo (beats a minute)</label>
+        <input id="tempo" type="number" min="30" max="300" step="1" value="120"></div>
+      <span class="hint" id="length"></span>
+    </div>
     <div class="transport">
       <button id="play" type="button">Play</button>
       <button id="midi" type="button">Export MIDI</button>
@@ -161,20 +179,6 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
       <span class="busy" id="busy" role="status"></span>
     </div>
   </section>
-
-    <section class="panel" aria-labelledby="next-title">
-      <h2 id="next-title">What comes next</h2>
-      <p class="hint" id="next-hint">The model's expectation of the chord after the last one: the mean over five copies
-        trained from different seeds.</p>
-      <div class="bars" id="expectation"></div>
-      <div class="row">
-        <button id="continue-one" type="button" class="primary">Add one chord</button>
-        <button id="continue-four" type="button">Add four</button>
-        <button id="suggest" type="button" aria-expanded="false">Show suggestions</button>
-      </div>
-      <div class="choices" id="suggestions" hidden></div>
-      <p class="formula">p̄(c | h) = (1/5) Σ<sub>s</sub> p<sub>s</sub>(c | h); a draw uses p̄(c | h)<sup>1/T</sup>, renormalized</p>
-    </section>
 
     <section class="panel" aria-labelledby="change-title">
       <h2 id="change-title">Change a chord</h2>
@@ -223,8 +227,23 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
     </section>
 
   <section class="panel" aria-labelledby="history-title">
-    <h2 id="history-title">History</h2>
+    <div class="row" style="justify-content:space-between">
+      <h2 id="history-title">History</h2>
+      <div class="row">
+        <span class="busy" id="history-message" role="status"></span>
+        <button id="history-copy" type="button">Copy</button>
+        <button id="history-save" type="button">Download (.tsv)</button>
+      </div>
+    </div>
     <div class="history" id="history"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="next-title">
+      <h2 id="next-title">What comes next</h2>
+      <p class="hint" id="next-hint">The model's expectation of the chord after the last one: the mean over five copies
+        trained from different seeds.</p>
+      <div class="bars" id="expectation"></div>
+      <p class="formula">p̄(c | h) = (1/5) Σ<sub>s</sub> p<sub>s</sub>(c | h); a draw uses p̄(c | h)<sup>1/T</sup>, renormalized</p>
   </section>
 
   <footer>
@@ -472,10 +491,12 @@ class Player {
     this.timers = [];
   }
 
-  play(chords, onChord, onEnd) {
+  /* `beats[i]` is how long chord i lasts, in beats of 60/bpm seconds. */
+  play(chords, beats, bpm, onChord, onEnd) {
     this.stop();
     this.context = this.context || new AudioContext();
-    const ctx = this.context, start = ctx.currentTime + 0.05, seconds = this.voice.seconds;
+    const ctx = this.context, start = ctx.currentTime + 0.05, beat = 60 / bpm;
+    let elapsed = 0;
     this.master = ctx.createGain();
     this.master.gain.value = 0.18;
     const filter = ctx.createBiquadFilter();
@@ -483,11 +504,12 @@ class Player {
     filter.frequency.value = 2600;
     this.master.connect(filter).connect(ctx.destination);
     chords.forEach((chord, index) => {
-      const at = start + index * seconds;
+      const at = start + elapsed, seconds = beats[index] * beat;
       voicing(chord, this.voice).forEach(pitch => this.note(pitch, at, seconds));
       this.timers.push(setTimeout(() => onChord(index), (at - ctx.currentTime) * 1000));
+      elapsed += seconds;
     });
-    this.timers.push(setTimeout(onEnd, (start - ctx.currentTime + chords.length * seconds + 0.4) * 1000));
+    this.timers.push(setTimeout(onEnd, (start - ctx.currentTime + elapsed + 0.4) * 1000));
   }
 
   note(pitch, at, seconds) {
@@ -516,13 +538,13 @@ class Player {
   }
 }
 
-/* A format-0 MIDI file: one piano track, each chord held the same time, at 120 beats a minute (a beat, 500 ms). */
-function midiFile(chords, voice) {
-  const division = 480, ticks = Math.round(voice.seconds / 0.5 * division), events = [];
+/* A format-0 MIDI file: one piano track; chord i lasts beats[i] beats, at `bpm` beats a minute. */
+function midiFile(chords, beats, bpm, voice) {
+  const division = 480, events = [], microseconds = Math.round(60e6 / bpm);
   const variable = n => { const out = [n & 0x7f]; while ((n >>= 7)) out.unshift((n & 0x7f) | 0x80); return out; };
-  events.push(0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20, 0, 0xc0, 0);
-  chords.forEach(chord => {
-    const pitches = voicing(chord, voice);
+  events.push(0, 0xff, 0x51, 3, microseconds >> 16, (microseconds >> 8) & 0xff, microseconds & 0xff, 0, 0xc0, 0);
+  chords.forEach((chord, index) => {
+    const pitches = voicing(chord, voice), ticks = Math.round(beats[index] * division);
     pitches.forEach(p => events.push(0, 0x90, p, voice.velocity));
     pitches.forEach((p, i) => events.push(...variable(i === 0 ? ticks : 0), 0x80, p, 0));
   });
@@ -557,7 +579,7 @@ function zipOne(name, data) {
 
 /* ---------- the program ---------- */
 
-const state = {manifest: null, ensembles: {}, ensemble: null, size: null, chords: [], original: [], selected: null,
+const state = {manifest: null, ensembles: {}, ensemble: null, size: null, chords: [], beats: [], original: [], selected: null,
   showAll: false, history: [], at: -1, preview: null, previous: null, suggestions: false, rows: null,
   shuffled: null, working: false};
 let player = null;
@@ -593,21 +615,47 @@ function showCheck() {
 }
 
 /* `fresh`: a progression the user brought, against which later changes are highlighted. */
-function record(chords, what, fresh) {
+function record(chords, beats, what, fresh) {
   const base = fresh || state.at < 0 ? chords.slice() : state.history[state.at].base;
   state.history = state.history.slice(0, state.at + 1);
-  state.history.push({chords: chords.slice(), what, base});
+  state.history.push({chords: chords.slice(), beats: beats.slice(), what, base});
   state.at = state.history.length - 1;
 }
 
-function setChords(chords, what, {keepSelection = false, fresh = false} = {}) {
+/* How long each chord lasts after a change of the progression: those kept keep their time, and new ones last as long
+   as the one before them (the default, for a progression of its own). */
+function beatsFor(chords, {fresh, beats}) {
+  if (beats) return beats.slice();
+  const first = state.manifest.timing.default_beats;
+  if (fresh) return chords.map(() => first);
+  return chords.map((_, i) => state.beats[i] ?? state.beats[state.beats.length - 1] ?? first);
+}
+
+function setChords(chords, what, {keepSelection = false, fresh = false, beats = null} = {}) {
   state.previous = state.chords.length ? state.ensemble && state.ensemble.mean(state.ensemble.copies(state.chords)) : null;
+  state.beats = beatsFor(chords, {fresh, beats});
   state.chords = chords.slice();
   if (!keepSelection || state.selected === null || state.selected >= chords.length) state.selected = null;
   state.preview = null;
   state.rows = null;
-  record(chords, what, fresh);
+  record(chords, state.beats, what, fresh);
   $("entry-message").textContent = "";
+  render();
+}
+
+function beatsText(beats) { return beats === 0.5 ? "½" : String(beats); }
+
+function tempo() { return Math.min(300, Math.max(30, parseInt($("tempo").value, 10) || state.manifest.timing.tempo)); }
+
+/* A change of time only: the chords stay, and it can be undone like any other change. */
+function setBeats(positions, value) {
+  const before = state.beats.slice();
+  positions.forEach(position => { state.beats[position] = value; });
+  if (state.beats.every((beats, i) => beats === before[i])) return;
+  const what = positions.length === 1
+    ? `${positions[0] + 1}: ${names([state.chords[positions[0]]])[0]} lasts ${beatsText(value)} beats`
+    : `all chords last ${beatsText(value)} beats`;
+  record(state.chords, state.beats, what, false);
   render();
 }
 
@@ -754,6 +802,7 @@ function render() {
   renderExpectation();
   renderSuggestions();
   renderHistory();
+  renderTiming();
   renderChangeHeader();
   refreshChoices();
   $("undo").disabled = state.at <= 0;
@@ -772,10 +821,13 @@ function renderStrip() {
     tile.dataset.index = index;
     tile.setAttribute("aria-pressed", index === state.selected);
     tile.setAttribute("aria-label", `Chord ${index + 1}, ${name}`);
-    const label = document.createElement("span"), number = document.createElement("span");
+    const label = document.createElement("span"), number = document.createElement("span"), time = document.createElement("span");
     label.className = "name"; label.textContent = name;
     number.className = "index"; number.textContent = index + 1;
-    tile.append(label, number);
+    time.className = "time"; time.textContent = `♩ ${beatsText(state.beats[index])}`;
+    tile.style.minWidth = `${64 + 14 * Math.max(0, state.beats[index] - 1)}px`;
+    tile.setAttribute("aria-label", `Chord ${index + 1}, ${name}, ${beatsText(state.beats[index])} beats`);
+    tile.append(label, time, number);
     tile.addEventListener("click", () => {
       state.selected = state.selected === index ? null : index;
       render();
@@ -890,6 +942,15 @@ function renderChoices() {
   });
 }
 
+function renderTiming() {
+  const selected = state.selected !== null;
+  $("beats").disabled = $("beats-all").disabled = !selected;
+  if (selected) $("beats").value = String(state.beats[state.selected]);
+  const total = state.beats.reduce((sum, beats) => sum + beats, 0);
+  $("length").textContent = state.chords.length
+    ? `${beatsText(total)} beats, ${(total * 60 / tempo()).toFixed(1)} s` : "";
+}
+
 function renderHistory() {
   const box = $("history");
   box.replaceChildren(...state.history.map((entry, index) => {
@@ -897,7 +958,8 @@ function renderHistory() {
     button.type = "button";
     button.setAttribute("aria-current", index === state.at);
     what.className = "what"; what.textContent = entry.what;
-    chords.textContent = names(entry.chords).join(" ");
+    chords.textContent = names(entry.chords).map((name, i) =>
+      entry.beats[i] === state.manifest.timing.default_beats ? name : `${name}·${beatsText(entry.beats[i])}`).join(" ");
     button.append(what, chords);
     button.addEventListener("click", () => goTo(index));
     return button;
@@ -908,6 +970,7 @@ function goTo(index) {
   state.at = index;
   state.previous = null;
   state.chords = state.history[index].chords.slice();
+  state.beats = state.history[index].beats.slice();
   if (state.selected !== null && state.selected >= state.chords.length) state.selected = null;
   state.rows = null;
   render();
@@ -915,23 +978,53 @@ function goTo(index) {
 
 /* ---------- wiring ---------- */
 
-async function exportMidi() {
-  const data = midiFile(names(state.chords), state.manifest.voicing), name = "progression.mid";
+/* In the Claude artifact runtime a download goes through its "downloads" capability, zipped; elsewhere it is a link. */
+async function saveFile(name, data, type) {
   const downloads = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
   if (downloads) {
+    const archive = name.replace(/\.[^.]+$/, ".zip");
     try {
-      await downloads.save({filename: "progression.zip", data: zipOne(name, data)});
-      busy("Saved progression.zip (it holds progression.mid).");
+      await downloads.save({filename: archive, data: zipOne(name, data)});
+      busy(`Saved ${archive} (it holds ${name}).`);
     } catch (error) {
       busy(error && error.code === "declined" ? "" : `Could not save the file: ${error && error.message}`);
     }
     return;
   }
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([data], {type: "audio/midi"}));
+  link.href = URL.createObjectURL(new Blob([data], {type}));
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function exportMidi() {
+  return saveFile("progression.mid", midiFile(names(state.chords), state.beats, tempo(), state.manifest.voicing), "audio/midi");
+}
+
+/* One line a version, oldest first, for a spreadsheet or a text file: step, what changed, the chords, and how many
+   beats each lasts. */
+function historyText() {
+  const rows = state.history.map((entry, index) =>
+    [index + 1, entry.what, names(entry.chords).join(" "), entry.beats.map(beatsText).join(" ")].join("\t"));
+  return ["step\tchange\tchords\tbeats", ...rows].join("\n") + "\n";
+}
+
+async function copyHistory() {
+  const text = historyText(), message = $("history-message");
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    const box = document.createElement("textarea");
+    box.value = text;
+    document.body.append(box);
+    box.select();
+    const copied = document.execCommand("copy");
+    box.remove();
+    if (!copied) { message.textContent = "Could not copy: use Download."; return; }
+  }
+  message.textContent = `Copied ${state.history.length} versions.`;
+  setTimeout(() => { message.textContent = ""; }, 3000);
 }
 
 function wire() {
@@ -974,7 +1067,9 @@ function wire() {
     const chords = state.chords.slice(), position = state.selected, name = state.manifest.vocabulary[chords[position]];
     chords.splice(position, 1);
     state.selected = null;
-    setChords(chords, `${position + 1}: deleted ${name}`);
+    const beats = state.beats.slice();
+    beats.splice(position, 1);
+    setChords(chords, `${position + 1}: deleted ${name}`, {beats});
   });
   $("undo").addEventListener("click", () => goTo(state.at - 1));
   $("redo").addEventListener("click", () => goTo(state.at + 1));
@@ -982,13 +1077,22 @@ function wire() {
   $("play").addEventListener("click", () => {
     if ($("play").textContent === "Stop") { player.stop(); endPlay(); return; }
     $("play").textContent = "Stop";
-    player.play(names(state.chords), index => {
+    player.play(names(state.chords), state.beats, tempo(), index => {
       document.querySelectorAll(".tile.sounding").forEach(t => t.classList.remove("sounding"));
       const tile = document.querySelector(`.tile[data-index="${index}"]`);
       if (tile) tile.classList.add("sounding");
     }, endPlay);
   });
   $("midi").addEventListener("click", exportMidi);
+  $("history-copy").addEventListener("click", copyHistory);
+  $("history-save").addEventListener("click", () =>
+    saveFile("history.tsv", new TextEncoder().encode(historyText()), "text/tab-separated-values"));
+  $("beats").addEventListener("change", () => {
+    if (state.selected !== null) setBeats([state.selected], parseFloat($("beats").value));
+  });
+  $("beats-all").addEventListener("click", () =>
+    setBeats(state.chords.map((_, i) => i), parseFloat($("beats").value)));
+  $("tempo").addEventListener("input", renderTiming);
 }
 
 function endPlay() {
@@ -1009,6 +1113,12 @@ async function start() {
   }
   const m = state.manifest;
   player = new Player(m.voicing);
+  $("beats").replaceChildren(...m.timing.beat_options.map(beats => {
+    const option = document.createElement("option");
+    option.value = beats; option.textContent = beatsText(beats);
+    return option;
+  }));
+  $("tempo").value = m.timing.tempo;
   $("size").replaceChildren(...Object.keys(m.sizes).map(Number).sort((a, b) => a - b).map(hidden => {
     const option = document.createElement("option");
     option.value = hidden;
