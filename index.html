@@ -1,0 +1,1038 @@
+<title>Rewrite the Past</title>
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #1D2433; --muted: #4A5468; --faint: #7A8499;
+  --paper: #F6F7F4; --panel: #FFFFFF; --panel-alt: #ECEFF3; --line: #C9CFD9;
+  --blue: #2F6FDE; --blue-soft: #D9E5FA; --orange: #B4510F; --orange-soft: #F7E1CF;
+  --bad: #A3302A; --good: #2E7D4F;
+  --mono: 'JetBrains Mono', 'Courier New', monospace;
+  --head: 'Space Grotesk', 'Inter', Arial, sans-serif;
+  --text: 'Inter', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ink: #E6E9F0; --muted: #AEB6C6; --faint: #7F889B;
+    --paper: #141821; --panel: #1C2230; --panel-alt: #232B3B; --line: #364055;
+    --blue: #7FA8F2; --blue-soft: #233657; --orange: #F0A066; --orange-soft: #4A3020;
+    --bad: #F08A84; --good: #7DCB9C;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #E6E9F0; --muted: #AEB6C6; --faint: #7F889B;
+  --paper: #141821; --panel: #1C2230; --panel-alt: #232B3B; --line: #364055;
+  --blue: #7FA8F2; --blue-soft: #233657; --orange: #F0A066; --orange-soft: #4A3020;
+  --bad: #F08A84; --good: #7DCB9C;
+}
+body { background: var(--paper); color: var(--ink); font-family: var(--text); font-size: 15px; line-height: 1.5;
+  padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2 { font-family: var(--head); margin: 0; text-wrap: balance; }
+h1 { font-size: 30px; font-weight: 600; }
+h2 { font-size: 18px; font-weight: 600; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+.lede { color: var(--muted); max-width: 70ch; }
+.label { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+select, input[type=text], button { font: inherit; color: var(--ink); }
+select, input[type=text] { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+input[type=range] { accent-color: var(--blue); width: 140px; }
+button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex;
+  flex-direction: column; gap: 12px; min-width: 0; }
+.entry { display: flex; flex-wrap: wrap; gap: 8px; }
+.entry input { flex: 1 1 280px; font-family: var(--mono); }
+.message { font-size: 13px; color: var(--bad); min-height: 1.2em; }
+.strip-wrap { overflow-x: auto; padding-bottom: 4px; }
+.strip { display: flex; gap: 6px; align-items: stretch; min-height: 76px; }
+.tile { flex: 0 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 10px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+.tile .name { font-family: var(--mono); font-weight: 600; font-size: 17px; }
+.tile .index { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.tile.read { border-bottom: 4px solid var(--orange); }
+.tile.selected { background: var(--blue-soft); border-color: var(--blue); }
+.tile.sounding { box-shadow: 0 0 0 3px var(--ink); }
+.tile.changed .name { color: var(--blue); }
+.tile.add { border-style: dashed; color: var(--muted); justify-content: center; font-family: var(--mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); }
+.swatch { display: inline-block; width: 18px; height: 4px; background: var(--orange); vertical-align: middle; margin-right: 6px; }
+.swatch.blue { background: var(--blue); height: 10px; border-radius: 2px; }
+.transport { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.methods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1040px) { .methods { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .methods { grid-template-columns: minmax(0, 1fr); } }
+/* Title, description, buttons, header and chords share the rows of the grid, so the lists line up across columns. */
+.method { display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 8px; align-content: start;
+  min-width: 0; border-top: 3px solid var(--line); padding-top: 10px; }
+.method > .row { align-content: flex-start; }
+.method > .choices { align-content: flex-start; }
+h3 { font-family: var(--head); font-size: 15px; font-weight: 600; margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hint { font-size: 13px; color: var(--muted); }
+.bars { display: flex; flex-direction: column; gap: 4px; }
+.bar { display: grid; grid-template-columns: 72px minmax(0, 1fr) 56px; align-items: center; gap: 8px; font-size: 13px; }
+.bar .chord { font-family: var(--mono); font-weight: 600; }
+.bar .track { position: relative; height: 14px; background: var(--panel-alt); border-radius: 3px; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); border-radius: 3px; }
+.bar .ghost { position: absolute; top: -3px; bottom: -3px; width: 3px; background: var(--orange); border-radius: 1px; }
+.bar .value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.choices { display: flex; flex-direction: column; gap: 2px; }
+.choice { display: grid; grid-template-columns: 62px minmax(0, 1fr) 44px 48px; align-items: center; gap: 6px;
+  padding: 4px 6px; border-radius: 6px; border: 1px solid transparent; background: transparent; text-align: left;
+  font-size: 13px; }
+.choice:hover:not(:disabled) { border-color: var(--line); background: var(--panel-alt); }
+.choice .chord { font-family: var(--mono); font-weight: 600; font-size: 14px; }
+.choice .track { height: 10px; background: var(--panel-alt); border-radius: 3px; position: relative; }
+.choice .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blue); border-radius: 3px; }
+.choice .value, .choice .r { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.choice .r.pass { color: var(--good); }
+.choice .r.fail { color: var(--bad); }
+.choices-head { display: grid; grid-template-columns: 62px minmax(0, 1fr) 44px 48px; gap: 6px; padding: 0 6px;
+  font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.choices-head span:nth-child(n+3) { text-align: right; }
+.formula { font-family: var(--mono); font-size: 12.5px; color: var(--muted); background: var(--panel-alt);
+  border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: nowrap; }
+.history { display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow-y: auto; }
+.history button { text-align: left; border: 0; background: transparent; padding: 3px 6px; font-family: var(--mono);
+  font-size: 13px; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px; }
+.history button .what { font-family: var(--text); color: var(--muted); }
+.history button[aria-current=true] { background: var(--blue-soft); }
+.history button:hover { background: var(--panel-alt); }
+footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; max-width: 80ch; }
+.busy { font-size: 13px; color: var(--muted); min-height: 1.2em; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="page">
+  <header>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1>Rewrite the Past</h1>
+      <p class="lede">Write a chord progression, or start from nothing, and let the model continue it. Then change one
+        of its chords and compare four ways of choosing the new one: keeping what the model expects next, taking what
+        it finds plausible there, following harmony rules, or at random.</p>
+    </div>
+    <div class="controls">
+      <div class="field"><label class="label" for="size">Model size</label><select id="size"></select></div>
+      <div class="field"><label class="label" for="temperature">Temperature <span id="temperature-value"></span></label>
+        <input id="temperature" type="range" min="0" max="2" step="0.05" value="1"></div>
+      <div class="field"><label class="label" for="topk">Suggestions</label>
+        <select id="topk"><option>5</option><option selected>8</option><option>12</option><option>20</option></select></div>
+    </div>
+  </header>
+
+  <section class="panel" aria-labelledby="progression-title">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="progression-title">Progression</h2>
+      <div class="row">
+        <label class="label" for="example">Example</label>
+        <select id="example"></select>
+      </div>
+    </div>
+    <form class="entry" id="entry">
+      <input id="chords" type="text" autocomplete="off" spellcheck="false" aria-label="Chords, separated by spaces"
+        placeholder="C Am F G7">
+      <button type="submit" class="primary">Use these chords</button>
+    </form>
+    <div class="message" id="entry-message" role="status"></div>
+    <div class="strip-wrap"><div class="strip" id="strip"></div></div>
+    <div class="legend">
+      <span><span class="swatch"></span>chords the model reads to predict what comes next (the last 8)</span>
+      <span><span class="swatch blue"></span>selected chord</span>
+      <span>Click a chord to change it.</span>
+    </div>
+    <div class="transport">
+      <button id="play" type="button">Play</button>
+      <button id="midi" type="button">Export MIDI</button>
+      <button id="undo" type="button">Undo</button>
+      <button id="redo" type="button">Redo</button>
+      <button id="clear" type="button">Clear</button>
+      <span class="busy" id="busy" role="status"></span>
+    </div>
+  </section>
+
+    <section class="panel" aria-labelledby="next-title">
+      <h2 id="next-title">What comes next</h2>
+      <p class="hint" id="next-hint">The model's expectation of the chord after the last one: the mean over five copies
+        trained from different seeds.</p>
+      <div class="bars" id="expectation"></div>
+      <div class="row">
+        <button id="continue-one" type="button" class="primary">Add one chord</button>
+        <button id="continue-four" type="button">Add four</button>
+        <button id="suggest" type="button" aria-expanded="false">Show suggestions</button>
+      </div>
+      <div class="choices" id="suggestions" hidden></div>
+      <p class="formula">p̄(c | h) = (1/5) Σ<sub>s</sub> p<sub>s</sub>(c | h); a draw uses p̄(c | h)<sup>1/T</sup>, renormalized</p>
+    </section>
+
+    <section class="panel" aria-labelledby="change-title">
+      <h2 id="change-title">Change a chord</h2>
+      <p class="hint" id="change-hint">Select a chord in the progression.</p>
+      <div class="row">
+        <button id="remove" type="button">Delete this chord</button>
+        <button id="show-all" type="button" aria-pressed="false">Show all</button>
+      </div>
+      <div class="hint" id="choice-summary" role="status"></div>
+      <div class="methods" id="methods">
+        <div class="method" id="method-continuity">
+          <h3>Keeps the continuity</h3>
+          <p class="hint">Chords that leave the expectation of what comes next as it was (r ≤ 1), the most plausible
+            first.</p>
+          <div class="row"><button type="button" class="primary pick" data-method="continuity">Use the first one</button></div>
+          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>r</span></div>
+          <div class="choices" id="choices-continuity"></div>
+        </div>
+        <div class="method" id="method-plausible">
+          <h3>Most plausible</h3>
+          <p class="hint">What the model would write there, reading only the chords before it.</p>
+          <div class="row"><button type="button" class="primary pick" data-method="plausible">Draw one (temperature)</button></div>
+          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>r</span></div>
+          <div class="choices" id="choices-plausible"></div>
+        </div>
+        <div class="method" id="method-rules">
+          <h3>Harmony rules</h3>
+          <p class="hint">Chords that music theory allows there: another seventh, a diatonic or dominant substitute, or
+            a preparation of the next chord. The most plausible first.</p>
+          <div class="row"><button type="button" class="primary pick" data-method="rules">Use the first one</button>
+            <select id="key" aria-label="Key of the song"><option value="major">in C major</option><option value="minor">in A minor</option></select></div>
+          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>r</span></div>
+          <div class="choices" id="choices-rules"></div>
+        </div>
+        <div class="method" id="method-random">
+          <h3>Random</h3>
+          <p class="hint">Any chord, each as likely to be shown as another: a point of comparison.</p>
+          <div class="row"><button type="button" class="primary pick" data-method="random">Use the first one</button>
+            <button type="button" id="redraw">Draw others</button></div>
+          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>r</span></div>
+          <div class="choices" id="choices-random"></div>
+        </div>
+      </div>
+      <p class="formula">p̄ = p̄(c | h<sub>&lt;i</sub>), mean of five copies · r = max<sub>s</sub> JS(p<sub>s</sub>(· | h′), p<sub>s</sub>(· | h)) / τ ·
+        <span style="color:var(--good)">r ≤ 1 keeps the continuity</span></p>
+    </section>
+
+  <section class="panel" aria-labelledby="history-title">
+    <h2 id="history-title">History</h2>
+    <div class="history" id="history"></div>
+  </section>
+
+  <footer>
+    <p>Models: transformers that read 8 chords, trained on a corpus of chord sequences transposed to C major or A minor;
+      other keys are read as written, and the models saw them rarely. The vocabulary has 96 chords. τ is the 0.9
+      quantile of the divergence between copies on real 8-chord windows, so r ≤ 1 means the change moves the expectation
+      no more than retraining with another seed does.</p>
+    <p id="check"></p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const DATA = "data/";
+const CONTINUE_MANY = 4;
+const INTERVALS = {"": [0, 4, 7], "m": [0, 3, 7], "7": [0, 4, 7, 10], "m7": [0, 3, 7, 10], "maj7": [0, 4, 7, 11],
+  "m7b5": [0, 3, 6, 10], "dim": [0, 3, 6], "aug": [0, 4, 8]};
+const ROOTS = {"C": 0, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "Ab": 8, "A": 9, "Bb": 10, "B": 11};
+const SPELLINGS = {"C#": "Db", "D#": "Eb", "Gb": "F#", "G#": "Ab", "A#": "Bb"};
+const CONTINUITY = "continuity", PLAUSIBLE = "plausible", RULES = "rules", RANDOM = "random";
+const METHODS = [CONTINUITY, PLAUSIBLE, RULES, RANDOM];
+const NOTHING = {[CONTINUITY]: "No chord keeps the continuity here.", [RULES]: "No rule applies here."};
+const $ = id => document.getElementById(id);
+
+/* ---------- numbers ---------- */
+
+function halfToFloat(bits) {
+  const sign = bits & 0x8000 ? -1 : 1, exponent = (bits >> 10) & 0x1f, fraction = bits & 0x3ff;
+  if (exponent === 0) return sign * Math.pow(2, -14) * (fraction / 1024);
+  if (exponent === 31) return fraction ? NaN : sign * Infinity;
+  return sign * Math.pow(2, exponent - 15) * (1 + fraction / 1024);
+}
+
+function decodeHalf(buffer) {
+  const half = new Uint16Array(buffer), table = new Float32Array(65536), out = new Float32Array(half.length);
+  for (let bits = 0; bits < 65536; bits++) table[bits] = halfToFloat(bits);
+  for (let i = 0; i < half.length; i++) out[i] = table[half[i]];
+  return out;
+}
+
+function linear(weight, bias, x, outSize) {
+  const inSize = x.length, y = new Float32Array(outSize);
+  for (let o = 0; o < outSize; o++) {
+    let sum = bias[o];
+    const row = o * inSize;
+    for (let i = 0; i < inSize; i++) sum += weight[row + i] * x[i];
+    y[o] = sum;
+  }
+  return y;
+}
+
+function layerNorm(x, weight, bias) {
+  let mean = 0;
+  for (let i = 0; i < x.length; i++) mean += x[i];
+  mean /= x.length;
+  let variance = 0;
+  for (let i = 0; i < x.length; i++) variance += (x[i] - mean) ** 2;
+  const scale = 1 / Math.sqrt(variance / x.length + 1e-5), y = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) y[i] = (x[i] - mean) * scale * weight[i] + bias[i];
+  return y;
+}
+
+function logSoftmax(logits) {
+  let top = -Infinity;
+  for (const v of logits) top = Math.max(top, v);
+  let total = 0;
+  for (const v of logits) total += Math.exp(v - top);
+  const shift = top + Math.log(total), out = new Float32Array(logits.length);
+  for (let i = 0; i < logits.length; i++) out[i] = logits[i] - shift;
+  return out;
+}
+
+function jensenShannon(p, q) {
+  let total = 0;
+  for (let i = 0; i < p.length; i++) {
+    const m = (p[i] + q[i]) / 2;
+    if (p[i] > 0) total += p[i] * Math.log(p[i] / m);
+    if (q[i] > 0) total += q[i] * Math.log(q[i] / m);
+  }
+  return total / 2;
+}
+
+/* ---------- the transformer (PyTorch nn.TransformerEncoderLayer, norm first, ReLU) ---------- */
+
+class Network {
+  constructor(values, entry, heads, layers) {
+    const tensor = name => {
+      const {offset, shape} = entry[name];
+      return values.subarray(offset, offset + shape.reduce((a, b) => a * b, 1));
+    };
+    this.embedding = tensor("embedding.weight");
+    this.embeddingDim = entry["embedding.weight"].shape[1];
+    this.projectW = tensor("stack.project.weight");
+    this.projectB = tensor("stack.project.bias");
+    this.hidden = entry["stack.project.bias"].shape[0];
+    this.positions = tensor("stack.positions.weight");
+    this.heads = heads;
+    this.layers = [];
+    for (let l = 0; l < layers; l++) {
+      const p = `stack.encoder.layers.${l}.`;
+      this.layers.push({inW: tensor(p + "self_attn.in_proj_weight"), inB: tensor(p + "self_attn.in_proj_bias"),
+        outW: tensor(p + "self_attn.out_proj.weight"), outB: tensor(p + "self_attn.out_proj.bias"),
+        oneW: tensor(p + "linear1.weight"), oneB: tensor(p + "linear1.bias"),
+        twoW: tensor(p + "linear2.weight"), twoB: tensor(p + "linear2.bias"),
+        n1W: tensor(p + "norm1.weight"), n1B: tensor(p + "norm1.bias"),
+        n2W: tensor(p + "norm2.weight"), n2B: tensor(p + "norm2.bias"),
+        feedforward: entry[p + "linear1.bias"].shape[0]});
+    }
+    this.normW = tensor("stack.norm.weight");
+    this.normB = tensor("stack.norm.bias");
+    this.outputW = tensor("output.weight");
+    this.outputB = tensor("output.bias");
+    this.chords = entry["output.bias"].shape[0];
+  }
+
+  /* Keys and values of every layer for a prefix; positions do not see what follows them, so a prefix's cache
+     serves every continuation of it. */
+  prefix(tokens) {
+    const cache = this.layers.map(() => ({keys: [], values: []}));
+    for (let t = 0; t < tokens.length; t++) this.step(tokens[t], t, cache);
+    return cache;
+  }
+
+  copy(cache) {
+    return cache.map(layer => ({keys: layer.keys.slice(), values: layer.values.slice()}));
+  }
+
+  step(token, t, cache) {
+    const D = this.hidden, E = this.embeddingDim, hd = D / this.heads;
+    let x = linear(this.projectW, this.projectB, this.embedding.subarray(token * E, (token + 1) * E), D);
+    for (let i = 0; i < D; i++) x[i] += this.positions[t * D + i];
+    this.layers.forEach((layer, l) => {
+      const qkv = linear(layer.inW, layer.inB, layerNorm(x, layer.n1W, layer.n1B), 3 * D);
+      cache[l].keys.push(qkv.subarray(D, 2 * D));
+      cache[l].values.push(qkv.subarray(2 * D, 3 * D));
+      const attended = new Float32Array(D), keys = cache[l].keys, values = cache[l].values;
+      for (let h = 0; h < this.heads; h++) {
+        const scores = new Float32Array(keys.length);
+        let top = -Infinity;
+        for (let s = 0; s < keys.length; s++) {
+          let dot = 0;
+          for (let j = 0; j < hd; j++) dot += qkv[h * hd + j] * keys[s][h * hd + j];
+          scores[s] = dot / Math.sqrt(hd);
+          top = Math.max(top, scores[s]);
+        }
+        let total = 0;
+        for (let s = 0; s < scores.length; s++) { scores[s] = Math.exp(scores[s] - top); total += scores[s]; }
+        for (let s = 0; s < scores.length; s++) {
+          const w = scores[s] / total;
+          for (let j = 0; j < hd; j++) attended[h * hd + j] += w * values[s][h * hd + j];
+        }
+      }
+      const mixed = linear(layer.outW, layer.outB, attended, D);
+      for (let i = 0; i < D; i++) x[i] += mixed[i];
+      const inner = linear(layer.oneW, layer.oneB, layerNorm(x, layer.n2W, layer.n2B), layer.feedforward);
+      for (let i = 0; i < inner.length; i++) inner[i] = Math.max(0, inner[i]);
+      const out = linear(layer.twoW, layer.twoB, inner, D);
+      for (let i = 0; i < D; i++) x[i] += out[i];
+    });
+    return x;
+  }
+
+  /* Log-probabilities of the chord after `tokens`, reusing the cache of their first `cached` tokens. */
+  next(tokens, cache = null, cached = 0) {
+    const own = cache ? this.copy(cache) : this.layers.map(() => ({keys: [], values: []}));
+    let x = null;
+    for (let t = cached; t < tokens.length; t++) x = this.step(tokens[t], t, own);
+    return logSoftmax(linear(this.outputW, this.outputB, layerNorm(x, this.normW, this.normB), this.chords));
+  }
+}
+
+/* ---------- the five copies of one size ---------- */
+
+class Ensemble {
+  constructor(manifest, size, values) {
+    this.window = manifest.window;
+    this.bos = manifest.bos;
+    this.tau = size.tau;
+    this.networks = size.models.map(entry => new Network(values, entry, manifest.heads, manifest.layers));
+    this.chords = this.networks[0].chords;
+  }
+
+  /* What the model reads before predicting the chord after `chords`: the last `window` tokens of BOS, chords. */
+  context(chords) {
+    return [this.bos, ...chords].slice(-this.window);
+  }
+
+  /* Each copy's distribution of the chord after `chords`. */
+  copies(chords) {
+    return this.networks.map(network => network.next(this.context(chords)).map(Math.exp));
+  }
+
+  mean(copies) {
+    const out = new Float32Array(this.chords);
+    for (const p of copies) for (let c = 0; c < out.length; c++) out[c] += p[c] / copies.length;
+    return out;
+  }
+
+  /* Each copy's prediction after the progression with chord `c` at `position`, for every candidate c, sharing the
+     cache of the tokens before the position. */
+  async variants(chords, position, candidates, progress) {
+    const tokens = this.context(chords), first = tokens.length - chords.length + position;
+    const results = candidates.map(() => []);
+    for (let s = 0; s < this.networks.length; s++) {
+      const network = this.networks[s], cache = network.prefix(tokens.slice(0, first));
+      candidates.forEach((c, k) => {
+        const edited = tokens.slice();
+        edited[first] = c;
+        results[k].push(network.next(edited, cache, first).map(Math.exp));
+      });
+      progress((s + 1) / this.networks.length);
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    return results;
+  }
+
+  /* Largest absolute difference between this page's log-probabilities and PyTorch's on the reference inputs. */
+  check(inputs, expected) {
+    let worst = 0;
+    this.networks.forEach((network, s) => inputs.forEach((tokens, i) => {
+      const got = network.next(tokens);
+      for (let c = 0; c < got.length; c++) worst = Math.max(worst, Math.abs(got[c] - expected[s][i][c]));
+    }));
+    return worst;
+  }
+}
+
+/* ---------- sound and MIDI ---------- */
+
+function parseChord(symbol) {
+  const [, root, quality] = symbol.match(/^([A-G][b#]?)(.*)$/);
+  return [ROOTS[root], quality];
+}
+
+function voicing(symbol, voice) {
+  const [root, quality] = parseChord(symbol), mod = n => ((n % 12) + 12) % 12;
+  const tones = INTERVALS[quality].map(i => voice.upper + mod(root + i - voice.upper)).sort((a, b) => a - b);
+  return [voice.bass + mod(root - voice.bass), ...tones];
+}
+
+class Player {
+  constructor(voice) {
+    this.voice = voice;
+    this.context = null;
+    this.timers = [];
+  }
+
+  play(chords, onChord, onEnd) {
+    this.stop();
+    this.context = this.context || new AudioContext();
+    const ctx = this.context, start = ctx.currentTime + 0.05, seconds = this.voice.seconds;
+    this.master = ctx.createGain();
+    this.master.gain.value = 0.18;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 2600;
+    this.master.connect(filter).connect(ctx.destination);
+    chords.forEach((chord, index) => {
+      const at = start + index * seconds;
+      voicing(chord, this.voice).forEach(pitch => this.note(pitch, at, seconds));
+      this.timers.push(setTimeout(() => onChord(index), (at - ctx.currentTime) * 1000));
+    });
+    this.timers.push(setTimeout(onEnd, (start - ctx.currentTime + chords.length * seconds + 0.4) * 1000));
+  }
+
+  note(pitch, at, seconds) {
+    const ctx = this.context, frequency = 440 * Math.pow(2, (pitch - 69) / 12), velocity = this.voice.velocity / 127;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(velocity, at + 0.008);
+    gain.gain.exponentialRampToValueAtTime(velocity * 0.35, at + seconds * 0.8);
+    gain.gain.setTargetAtTime(0, at + seconds, 0.08);
+    gain.connect(this.master);
+    [[1, "triangle", 1], [2, "sine", 0.25], [3, "sine", 0.08]].forEach(([multiple, type, level]) => {
+      const osc = ctx.createOscillator(), partial = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = frequency * multiple;
+      partial.gain.value = level;
+      osc.connect(partial).connect(gain);
+      osc.start(at);
+      osc.stop(at + seconds + 0.6);
+    });
+  }
+
+  stop() {
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+    if (this.master) { this.master.disconnect(); this.master = null; }
+  }
+}
+
+/* A format-0 MIDI file: one piano track, each chord held the same time, at 120 beats a minute (a beat, 500 ms). */
+function midiFile(chords, voice) {
+  const division = 480, ticks = Math.round(voice.seconds / 0.5 * division), events = [];
+  const variable = n => { const out = [n & 0x7f]; while ((n >>= 7)) out.unshift((n & 0x7f) | 0x80); return out; };
+  events.push(0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20, 0, 0xc0, 0);
+  chords.forEach(chord => {
+    const pitches = voicing(chord, voice);
+    pitches.forEach(p => events.push(0, 0x90, p, voice.velocity));
+    pitches.forEach((p, i) => events.push(...variable(i === 0 ? ticks : 0), 0x80, p, 0));
+  });
+  events.push(0, 0xff, 0x2f, 0);
+  const length = events.length;
+  return new Uint8Array([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, division >> 8, division & 0xff,
+    0x4d, 0x54, 0x72, 0x6b, length >>> 24, (length >> 16) & 0xff, (length >> 8) & 0xff, length & 0xff, ...events]);
+}
+
+function crc32(bytes) {
+  let crc = ~0;
+  for (const b of bytes) { crc ^= b; for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1)); }
+  return ~crc >>> 0;
+}
+
+/* A zip with one stored (uncompressed) file. */
+function zipOne(name, data) {
+  const nameBytes = new TextEncoder().encode(name), crc = crc32(data), size = data.length;
+  const u16 = n => [n & 0xff, (n >> 8) & 0xff], u32 = n => [...u16(n & 0xffff), ...u16(n >>> 16)];
+  const local = [...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc),
+    ...u32(size), ...u32(size), ...u16(nameBytes.length), ...u16(0), ...nameBytes];
+  const central = [...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21),
+    ...u32(crc), ...u32(size), ...u32(size), ...u16(nameBytes.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+    ...u32(0), ...u32(0), ...nameBytes];
+  const offset = local.length + size;
+  const end = [...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(1), ...u16(1), ...u32(central.length),
+    ...u32(offset), ...u16(0)];
+  const out = new Uint8Array(offset + central.length + end.length);
+  out.set(local, 0); out.set(data, local.length); out.set(central, offset); out.set(end, offset + central.length);
+  return out;
+}
+
+/* ---------- the program ---------- */
+
+const state = {manifest: null, ensembles: {}, ensemble: null, size: null, chords: [], original: [], selected: null,
+  showAll: false, history: [], at: -1, preview: null, previous: null, suggestions: false, rows: null,
+  shuffled: null, working: false};
+let player = null;
+
+function names(ids) { return ids.map(c => state.manifest.vocabulary[c]); }
+
+function busy(text) { $("busy").textContent = text; }
+
+async function loadSize(hidden) {
+  if (!state.ensembles[hidden]) {
+    busy(`Loading the models of size ${hidden}…`);
+    const size = state.manifest.sizes[hidden];
+    const response = await fetch(DATA + size.file.replace(/^data\//, ""));
+    if (!response.ok) throw new Error(`Could not load ${size.file} (${response.status}).`);
+    const binary = atob((await response.text()).trim()), bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const ensemble = new Ensemble(state.manifest, size, decodeHalf(bytes.buffer));
+    const worst = ensemble.check(state.manifest.check_inputs, size.check);
+    ensemble.worst = worst;
+    state.ensembles[hidden] = ensemble;
+    busy("");
+  }
+  state.size = hidden;
+  state.ensemble = state.ensembles[hidden];
+  showCheck();
+}
+
+function showCheck() {
+  const e = state.ensemble, ok = e.worst <= state.manifest.tolerance;
+  $("check").textContent = `Size ${state.size}: τ = ${e.tau.toFixed(4)}. Self-check against PyTorch on ` +
+    `${state.manifest.check_inputs.length} reference inputs: largest difference in log-probability ` +
+    `${e.worst.toExponential(1)} (${ok ? "within" : "above"} the tolerance ${state.manifest.tolerance}).`;
+}
+
+/* `fresh`: a progression the user brought, against which later changes are highlighted. */
+function record(chords, what, fresh) {
+  const base = fresh || state.at < 0 ? chords.slice() : state.history[state.at].base;
+  state.history = state.history.slice(0, state.at + 1);
+  state.history.push({chords: chords.slice(), what, base});
+  state.at = state.history.length - 1;
+}
+
+function setChords(chords, what, {keepSelection = false, fresh = false} = {}) {
+  state.previous = state.chords.length ? state.ensemble && state.ensemble.mean(state.ensemble.copies(state.chords)) : null;
+  state.chords = chords.slice();
+  if (!keepSelection || state.selected === null || state.selected >= chords.length) state.selected = null;
+  state.preview = null;
+  state.rows = null;
+  record(chords, what, fresh);
+  $("entry-message").textContent = "";
+  render();
+}
+
+function readSymbols(text) {
+  const tokens = text.trim().split(/[\s,|]+/).filter(Boolean), ids = [], unknown = [];
+  for (const raw of tokens) {
+    const fixed = raw.replace(/^([A-G][#b]?)/, root => SPELLINGS[root] || root);
+    const id = state.manifest.vocabulary.indexOf(fixed);
+    if (id < 0) unknown.push(raw); else ids.push(id);
+  }
+  return {ids, unknown};
+}
+
+function draw(probabilities, temperature, allowed) {
+  const ids = [...allowed];
+  if (temperature === 0) return ids.reduce((a, b) => probabilities[b] > probabilities[a] ? b : a);
+  const weights = ids.map(c => Math.pow(probabilities[c], 1 / temperature)), total = weights.reduce((a, b) => a + b, 0);
+  let u = Math.random() * total;
+  for (let k = 0; k < ids.length; k++) { u -= weights[k]; if (u <= 0) return ids[k]; }
+  return ids[ids.length - 1];
+}
+
+function temperature() { return parseFloat($("temperature").value); }
+function topK() { return parseInt($("topk").value, 10); }
+
+/* Chords allowed at a position: not the chord there and not its neighbours (the corpus has no repeated chords). */
+function allowedAt(chords, position) {
+  const forbidden = new Set([chords[position - 1], chords[position], chords[position + 1]]);
+  return [...Array(state.ensemble.chords).keys()].filter(c => !forbidden.has(c));
+}
+
+/* The first position the model reads when predicting the chord after the last one. */
+function readStart() { return Math.max(0, state.chords.length - state.manifest.window); }
+
+/* ---------- continuing ---------- */
+
+function nextAllowed() {
+  const last = state.chords[state.chords.length - 1];
+  return [...Array(state.ensemble.chords).keys()].filter(c => c !== last);
+}
+
+function continueBy(count) {
+  let chords = state.chords.slice();
+  for (let k = 0; k < count; k++) {
+    const p = state.ensemble.mean(state.ensemble.copies(chords));
+    const last = chords[chords.length - 1];
+    chords.push(draw(p, temperature(), [...Array(state.ensemble.chords).keys()].filter(c => c !== last)));
+  }
+  setChords(chords, `added ${names(chords.slice(state.chords.length)).join(" ")} (T = ${temperature()})`);
+}
+
+/* ---------- replacing ---------- */
+
+/* Every chord that can go at the selected position: its plausibility after the chords before it, and r, how far it
+   moves what the copies expect after the last chord. */
+async function replacementRows() {
+  const position = state.selected, chords = state.chords, e = state.ensemble;
+  const allowed = allowedAt(chords, position);
+  const left = e.mean(e.copies(chords.slice(0, position)));
+  const rows = allowed.map(c => ({chord: c, plausibility: left[c]}));
+  if (position < readStart()) {
+    rows.forEach(row => { row.r = 0; row.unread = true; });
+  } else {
+    const reference = e.copies(chords);
+    state.working = true;
+    const variants = await e.variants(chords, position, allowed, f =>
+      busy(`Testing ${allowed.length} chords with each of the 5 copies… ${Math.round(f * 100)}%`));
+    state.working = false;
+    busy("");
+    variants.forEach((copies, k) => {
+      rows[k].r = Math.max(...copies.map((p, s) => jensenShannon(p, reference[s]))) / e.tau;
+      rows[k].after = e.mean(copies);
+    });
+  }
+  rows.forEach(row => { row.pass = row.r <= 1; });
+  return rows;
+}
+
+function shuffle(items) {
+  const out = items.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/* Whether a harmony rule explains putting `chord` at the selected position, in the chosen key: the tables of
+   chordlm.editing.rules. The preparation rules need a chord after it. */
+function followsRules(chord) {
+  const tables = state.manifest.rules[$("key").value], original = state.chords[state.selected],
+    following = state.chords[state.selected + 1];
+  return tables.last[original][chord] === "1" ||
+    (following !== undefined && chord !== original && tables.prepares[chord][following] === "1");
+}
+
+/* A method's chords, in the order it proposes them. */
+function proposals(method) {
+  if (method === RANDOM) return state.shuffled;
+  const ranked = state.rows.slice().sort((a, b) => b.plausibility - a.plausibility);
+  if (method === CONTINUITY) return ranked.filter(row => row.pass);
+  return method === RULES ? ranked.filter(row => followsRules(row.chord)) : ranked;
+}
+
+function selectionKey() { return `${state.size}|${state.selected}|${state.chords.join(",")}`; }
+
+async function refreshChoices() {
+  if (state.selected === null) { state.rows = null; renderChoices(); return; }
+  const key = selectionKey();
+  if (state.rowsKey !== key || !state.rows) {
+    state.rows = null;
+    renderChoices();
+    const rows = await replacementRows();
+    if (key !== selectionKey()) return;
+    state.rows = rows;
+    state.shuffled = shuffle(rows);
+    state.rowsKey = key;
+  }
+  renderChoices();
+}
+
+function replaceWith(row, method) {
+  const chords = state.chords.slice(), position = state.selected, before = names([chords[position]])[0];
+  chords[position] = row.chord;
+  const how = row.unread ? method : `${method}, r = ${row.r.toFixed(2)}`;
+  setChords(chords, `${position + 1}: ${before} → ${names([row.chord])[0]} (${how})`, {keepSelection: true});
+}
+
+function pickFrom(method) {
+  if (!state.rows) return;
+  const offered = proposals(method);
+  if (!offered.length) return;
+  if (method !== PLAUSIBLE) { replaceWith(offered[0], method); return; }
+  const p = new Float32Array(state.ensemble.chords);
+  offered.forEach(row => { p[row.chord] = row.plausibility; });
+  const chord = draw(p, temperature(), offered.map(row => row.chord));
+  replaceWith(offered.find(row => row.chord === chord), method);
+}
+
+/* ---------- drawing ---------- */
+
+function render() {
+  renderStrip();
+  renderExpectation();
+  renderSuggestions();
+  renderHistory();
+  renderChangeHeader();
+  refreshChoices();
+  $("undo").disabled = state.at <= 0;
+  $("redo").disabled = state.at >= state.history.length - 1;
+  $("play").disabled = $("midi").disabled = !state.chords.length;
+}
+
+function renderStrip() {
+  const strip = $("strip"), start = readStart(), base = state.history[state.at] ? state.history[state.at].base : [];
+  strip.replaceChildren();
+  names(state.chords).forEach((name, index) => {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "tile" + (index >= start ? " read" : "") + (index === state.selected ? " selected" : "") +
+      (base[index] !== undefined && base[index] !== state.chords[index] ? " changed" : "");
+    tile.dataset.index = index;
+    tile.setAttribute("aria-pressed", index === state.selected);
+    tile.setAttribute("aria-label", `Chord ${index + 1}, ${name}`);
+    const label = document.createElement("span"), number = document.createElement("span");
+    label.className = "name"; label.textContent = name;
+    number.className = "index"; number.textContent = index + 1;
+    tile.append(label, number);
+    tile.addEventListener("click", () => {
+      state.selected = state.selected === index ? null : index;
+      render();
+    });
+    strip.append(tile);
+  });
+  const add = document.createElement("button");
+  add.type = "button"; add.className = "tile add"; add.textContent = "+";
+  add.setAttribute("aria-label", "Add one chord");
+  add.addEventListener("click", () => continueBy(1));
+  strip.append(add);
+}
+
+function bar(name, value, ghost) {
+  const row = document.createElement("div"), chord = document.createElement("span"), track = document.createElement("span"),
+    fill = document.createElement("span"), text = document.createElement("span");
+  row.className = "bar"; chord.className = "chord"; track.className = "track"; fill.className = "fill"; text.className = "value";
+  chord.textContent = name;
+  fill.style.width = `${Math.min(100, value * 100)}%`;
+  text.textContent = `${(value * 100).toFixed(1)}%`;
+  track.append(fill);
+  if (ghost !== undefined) {
+    const mark = document.createElement("span");
+    mark.className = "ghost";
+    mark.style.left = `calc(${Math.min(100, ghost * 100)}% - 1px)`;
+    mark.title = `${(ghost * 100).toFixed(1)}%`;
+    track.append(mark);
+  }
+  row.append(chord, track, text);
+  return row;
+}
+
+function renderExpectation() {
+  const e = state.ensemble, box = $("expectation");
+  box.replaceChildren();
+  const current = e.mean(e.copies(state.chords)), compare = state.preview || state.previous;
+  const order = [...current.keys()].sort((a, b) => current[b] - current[a]).slice(0, topK());
+  order.forEach(c => box.append(bar(state.manifest.vocabulary[c], current[c], compare ? compare[c] : undefined)));
+  $("next-hint").textContent = state.preview
+    ? "Orange marks: the expectation if the chord you are pointing at replaced the selected one."
+    : !state.chords.length ? "The progression is empty: this is what the model expects a song to start with. Add a chord to generate from nothing."
+    : compare ? "Orange marks: the expectation before the last change."
+      : "The model's expectation of the chord after the last one: the mean over five copies trained from different seeds.";
+}
+
+function renderSuggestions() {
+  const box = $("suggestions");
+  box.hidden = !state.suggestions;
+  $("suggest").setAttribute("aria-expanded", state.suggestions);
+  $("suggest").textContent = state.suggestions ? "Hide suggestions" : "Show suggestions";
+  if (!state.suggestions) return;
+  const e = state.ensemble, p = e.mean(e.copies(state.chords));
+  const order = nextAllowed().sort((a, b) => p[b] - p[a]).slice(0, topK());
+  box.replaceChildren(...order.map(c => choiceButton(c, p[c], null, () =>
+    setChords([...state.chords, c], `added ${state.manifest.vocabulary[c]} (suggestion)`))));
+}
+
+function choiceButton(chord, plausibility, row, onPick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "choice";
+  const name = document.createElement("span"), track = document.createElement("span"), fill = document.createElement("span"),
+    value = document.createElement("span"), r = document.createElement("span");
+  name.className = "chord"; track.className = "track"; fill.className = "fill"; value.className = "value"; r.className = "r";
+  name.textContent = state.manifest.vocabulary[chord];
+  fill.style.width = `${Math.min(100, plausibility * 100)}%`;
+  value.textContent = `${(plausibility * 100).toFixed(1)}%`;
+  if (row) {
+    r.textContent = row.unread ? "not read" : `${row.r.toFixed(2)}`;
+    r.classList.add(row.pass ? "pass" : "fail");
+  }
+  track.append(fill);
+  button.append(name, track, value, r);
+  button.addEventListener("click", onPick);
+  if (row && row.after) {
+    button.addEventListener("mouseenter", () => { state.preview = row.after; renderExpectation(); });
+    button.addEventListener("focus", () => { state.preview = row.after; renderExpectation(); });
+    button.addEventListener("mouseleave", () => { state.preview = null; renderExpectation(); });
+    button.addEventListener("blur", () => { state.preview = null; renderExpectation(); });
+  }
+  return button;
+}
+
+function renderChangeHeader() {
+  const selected = state.selected !== null;
+  $("remove").disabled = $("show-all").disabled = !selected;
+  $("methods").hidden = !selected;
+  $("change-hint").textContent = selected
+    ? `Chord ${state.selected + 1}, ${state.manifest.vocabulary[state.chords[state.selected]]}. Click a proposal to use it.`
+    : "Select a chord in the progression.";
+  $("show-all").setAttribute("aria-pressed", state.showAll);
+  $("show-all").textContent = state.showAll ? `Show the top ${topK()}` : "Show all";
+}
+
+function renderChoices() {
+  const summary = $("choice-summary"), ready = state.selected !== null && state.rows;
+  METHODS.forEach(method => $(`choices-${method}`).replaceChildren());
+  document.querySelectorAll("button.pick, #redraw").forEach(button => { button.disabled = !ready; });
+  summary.textContent = state.selected !== null && !state.rows && !state.working ? "Computing…" : "";
+  if (!ready) return;
+  const passing = state.rows.filter(row => row.pass).length;
+  summary.textContent = state.selected < readStart()
+    ? "This chord is outside the last 8, so the model does not read it when predicting what comes next: any change keeps it."
+    : `${passing} of ${state.rows.length} chords keep what comes next (r ≤ 1). Point at a chord to see the expectation it gives.`;
+  METHODS.forEach(method => {
+    const offered = proposals(method), all = state.showAll && method !== RANDOM;
+    const shown = all ? offered : offered.slice(0, topK());
+    $(`choices-${method}`).append(...shown.map(row =>
+      choiceButton(row.chord, row.plausibility, row, () => replaceWith(row, method))));
+    document.querySelector(`button.pick[data-method="${method}"]`).disabled = !offered.length;
+    if (!offered.length) $(`choices-${method}`).textContent = NOTHING[method];
+  });
+}
+
+function renderHistory() {
+  const box = $("history");
+  box.replaceChildren(...state.history.map((entry, index) => {
+    const button = document.createElement("button"), what = document.createElement("span"), chords = document.createElement("span");
+    button.type = "button";
+    button.setAttribute("aria-current", index === state.at);
+    what.className = "what"; what.textContent = entry.what;
+    chords.textContent = names(entry.chords).join(" ");
+    button.append(what, chords);
+    button.addEventListener("click", () => goTo(index));
+    return button;
+  }).reverse());
+}
+
+function goTo(index) {
+  state.at = index;
+  state.previous = null;
+  state.chords = state.history[index].chords.slice();
+  if (state.selected !== null && state.selected >= state.chords.length) state.selected = null;
+  state.rows = null;
+  render();
+}
+
+/* ---------- wiring ---------- */
+
+async function exportMidi() {
+  const data = midiFile(names(state.chords), state.manifest.voicing), name = "progression.mid";
+  const downloads = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+  if (downloads) {
+    try {
+      await downloads.save({filename: "progression.zip", data: zipOne(name, data)});
+      busy("Saved progression.zip (it holds progression.mid).");
+    } catch (error) {
+      busy(error && error.code === "declined" ? "" : `Could not save the file: ${error && error.message}`);
+    }
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([data], {type: "audio/midi"}));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function wire() {
+  $("entry").addEventListener("submit", event => {
+    event.preventDefault();
+    const {ids, unknown} = readSymbols($("chords").value);
+    if (unknown.length) {
+      $("entry-message").textContent = `Not in the vocabulary: ${unknown.join(", ")}. Chords are written like C, Am, ` +
+        "G7, Fmaj7, Dm7, Bm7b5, Bdim, Caug, with flats (Bb, Eb) or F#.";
+      return;
+    }
+    $("entry-message").textContent = "";
+    state.selected = null;
+    setChords(ids, "typed", {fresh: true});
+  });
+  $("example").addEventListener("change", () => {
+    const value = $("example").value;
+    if (value === "") return;
+    const chords = state.manifest.examples[parseInt(value, 10)];
+    $("chords").value = chords.join(" ");
+    state.selected = null;
+    setChords(readSymbols(chords.join(" ")).ids, `example ${parseInt(value, 10) + 1}`, {fresh: true});
+  });
+  $("size").addEventListener("change", async () => {
+    await loadSize($("size").value);
+    state.rowsKey = null;
+    render();
+  });
+  $("temperature").addEventListener("input", () => { $("temperature-value").textContent = temperature().toFixed(2); });
+  $("topk").addEventListener("change", render);
+  $("continue-one").addEventListener("click", () => continueBy(1));
+  $("continue-four").addEventListener("click", () => continueBy(CONTINUE_MANY));
+  $("suggest").addEventListener("click", () => { state.suggestions = !state.suggestions; renderSuggestions(); });
+  document.querySelectorAll("button.pick").forEach(button =>
+    button.addEventListener("click", () => pickFrom(button.dataset.method)));
+  $("redraw").addEventListener("click", () => { state.shuffled = shuffle(state.rows); renderChoices(); });
+  $("key").addEventListener("change", renderChoices);
+  $("show-all").addEventListener("click", () => { state.showAll = !state.showAll; render(); });
+  $("remove").addEventListener("click", () => {
+    const chords = state.chords.slice(), position = state.selected, name = state.manifest.vocabulary[chords[position]];
+    chords.splice(position, 1);
+    state.selected = null;
+    setChords(chords, `${position + 1}: deleted ${name}`);
+  });
+  $("undo").addEventListener("click", () => goTo(state.at - 1));
+  $("redo").addEventListener("click", () => goTo(state.at + 1));
+  $("clear").addEventListener("click", () => { state.selected = null; $("chords").value = ""; setChords([], "cleared", {fresh: true}); });
+  $("play").addEventListener("click", () => {
+    if ($("play").textContent === "Stop") { player.stop(); endPlay(); return; }
+    $("play").textContent = "Stop";
+    player.play(names(state.chords), index => {
+      document.querySelectorAll(".tile.sounding").forEach(t => t.classList.remove("sounding"));
+      const tile = document.querySelector(`.tile[data-index="${index}"]`);
+      if (tile) tile.classList.add("sounding");
+    }, endPlay);
+  });
+  $("midi").addEventListener("click", exportMidi);
+}
+
+function endPlay() {
+  $("play").textContent = "Play";
+  document.querySelectorAll(".tile.sounding").forEach(t => t.classList.remove("sounding"));
+}
+
+async function start() {
+  wire();
+  $("temperature-value").textContent = temperature().toFixed(2);
+  try {
+    const response = await fetch(DATA + "manifest.json");
+    if (!response.ok) throw new Error(`Could not load the models' manifest (${response.status}).`);
+    state.manifest = await response.json();
+  } catch (error) {
+    busy(`${error.message} Open this page through a web server, not as a file.`);
+    return;
+  }
+  const m = state.manifest;
+  player = new Player(m.voicing);
+  $("size").replaceChildren(...Object.keys(m.sizes).map(Number).sort((a, b) => a - b).map(hidden => {
+    const option = document.createElement("option");
+    option.value = hidden;
+    option.textContent = `D = ${hidden} (${(m.sizes[hidden].parameters / 1000).toFixed(0)}k parameters)`;
+    option.selected = hidden === m.default_hidden;
+    return option;
+  }));
+  const blank = document.createElement("option");
+  blank.value = ""; blank.textContent = "Choose…";
+  $("example").replaceChildren(blank, ...m.examples.map((chords, index) => {
+    const option = document.createElement("option");
+    option.value = index; option.textContent = chords.join(" ");
+    return option;
+  }));
+  try {
+    await loadSize(String(m.default_hidden));
+  } catch (error) {
+    busy(error.message);
+    return;
+  }
+  $("example").value = "0";
+  $("chords").value = m.examples[0].join(" ");
+  setChords(readSymbols(m.examples[0].join(" ")).ids, "example 1", {fresh: true});
+}
+
+start();
+</script>

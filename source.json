@@ -1,0 +1,21 @@
+{
+  "revision": "269af3dc9163af15ccfb5251de693b20e00a7677",
+  "files": {
+    "examples.json": "git:8075ef9221fbb7d07e2cef526fd046bc284d77d5",
+    "window8/transformer/hidden128/config.json": "git:31c3d04a299480df6eec7621591605648a6d8330",
+    "window8/transformer/hidden128/model.safetensors": "994cd4f5ab90398413d4114a4361e7880026b3f8e6216b7c8e8878c2552018c0",
+    "window8/transformer/hidden16/config.json": "git:a47b47a031358991df7d3ec6c069b315a2825c38",
+    "window8/transformer/hidden16/model.safetensors": "6c1e202a71421836c8da4b518cc5298a7f94adf1472efc740fded799297a8781",
+    "window8/transformer/hidden256/config.json": "git:a47a82e950c39f3f2cc167f75c97f0a06879f8b9",
+    "window8/transformer/hidden256/model.safetensors": "ead91da8c1f61222daeda6e9c2503f0e9d47c0ef0d8431e63d8342017e2d18f3",
+    "window8/transformer/hidden32/config.json": "git:13a1646bbe3f02f5d410256b4e127ece0ce9efda",
+    "window8/transformer/hidden32/model.safetensors": "8bf1f5bd886290cff7cd3d1b43885b044daa4e17efa738035c5e846819dbe556",
+    "window8/transformer/hidden4/config.json": "git:2dc9fc7bcd5cdd4611b0cf07bd6999333d2e725f",
+    "window8/transformer/hidden4/model.safetensors": "31d4bc3de2df552ec8259d1839459851467b04c02ea099618ec48d7511b142f5",
+    "window8/transformer/hidden64/config.json": "git:b54d6a812e4790ffd37fbc011b7574eb62aa7076",
+    "window8/transformer/hidden64/model.safetensors": "63ba7ec6cd24a5137777eb20c02aea76a513f35ead490b4e614265c5db16451c",
+    "window8/transformer/hidden8/config.json": "git:2e388b1338207d47b367087186320ac38e5e2510",
+    "window8/transformer/hidden8/model.safetensors": "dd4a5aab10ac17152db63c669a9c9021c777cea87684f86e0c60dbff01f044e6"
+  },
+  "page": "b984ec4f4fb95e73979fca93c880f292ffb6bd86ffc5ae58bdfca910ee9dd094"
+}
