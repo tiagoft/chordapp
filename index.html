@@ -55,6 +55,7 @@ button.primary { background: var(--ink); color: var(--paper); border-color: var(
   flex-direction: column; gap: 12px; min-width: 0; }
 .entry { display: flex; flex-wrap: wrap; gap: 8px; }
 .entry input { flex: 1 1 280px; font-family: var(--mono); }
+.append input { width: 160px; font-family: var(--mono); }
 .message { font-size: 13px; color: var(--bad); min-height: 1.2em; }
 .strip-wrap { overflow-x: auto; padding-bottom: 4px; }
 .strip { display: flex; gap: 6px; align-items: stretch; min-height: 76px; }
@@ -99,9 +100,9 @@ h3 { font-family: var(--head); font-size: 15px; font-weight: 600; margin: 0; }
 .choice .chord { font-family: var(--mono); font-weight: 600; font-size: 14px; }
 .choice .track { height: 10px; background: var(--panel-alt); border-radius: 3px; position: relative; }
 .choice .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blue); border-radius: 3px; }
-.choice .value, .choice .r { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-.choice .r.pass { color: var(--good); }
-.choice .r.fail { color: var(--bad); }
+.choice .value, .choice .movement { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.choice .movement.pass { color: var(--good); }
+.choice .movement.fail { color: var(--bad); }
 .choices-head { display: grid; grid-template-columns: 62px minmax(0, 1fr) 44px 48px; gap: 6px; padding: 0 6px;
   font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
 .choices-head span:nth-child(n+3) { text-align: right; }
@@ -130,6 +131,8 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
       <div class="field"><label class="label" for="size">Model size</label><select id="size"></select></div>
       <div class="field"><label class="label" for="temperature">Temperature <span id="temperature-value"></span></label>
         <input id="temperature" type="range" min="0" max="2" step="0.05" value="1"></div>
+      <div class="field"><label class="label" for="tolerance">Tolerance k</label>
+        <select id="tolerance" title="A replacement keeps the continuity if Δ ≤ k"></select></div>
       <div class="field"><label class="label" for="topk">Suggestions</label>
         <select id="topk"><option>5</option><option selected>8</option><option>12</option><option>20</option></select></div>
     </div>
@@ -160,6 +163,11 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
       <button id="continue-one" type="button" class="primary">Add one chord</button>
       <button id="continue-four" type="button">Add four</button>
       <button id="suggest" type="button" aria-expanded="false">Show suggestions</button>
+      <form class="row append" id="append">
+        <input id="append-chords" type="text" autocomplete="off" spellcheck="false" placeholder="Dm7 G7"
+          aria-label="Chords to add at the end, separated by spaces">
+        <button type="submit">Add these</button>
+      </form>
     </div>
     <div class="choices" id="suggestions" hidden></div>
     <div class="row timing">
@@ -191,17 +199,17 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
       <div class="methods" id="methods">
         <div class="method" id="method-continuity">
           <h3>Keeps the continuity</h3>
-          <p class="hint">Chords that leave the expectation of what comes next as it was (r ≤ 1), the most plausible
-            first.</p>
+          <p class="hint">Chords that leave the expectation of what comes next as it was (Δ ≤ <span class="k-value">1</span>), the
+            smallest Δ first.</p>
           <div class="row"><button type="button" class="primary pick" data-method="continuity">Use the first one</button></div>
-          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>r</span></div>
+          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>Δ</span></div>
           <div class="choices" id="choices-continuity"></div>
         </div>
         <div class="method" id="method-plausible">
           <h3>Most plausible</h3>
           <p class="hint">What the model would write there, reading only the chords before it.</p>
           <div class="row"><button type="button" class="primary pick" data-method="plausible">Draw one (temperature)</button></div>
-          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>r</span></div>
+          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>Δ</span></div>
           <div class="choices" id="choices-plausible"></div>
         </div>
         <div class="method" id="method-rules">
@@ -210,7 +218,7 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
             a preparation of the next chord. The most plausible first.</p>
           <div class="row"><button type="button" class="primary pick" data-method="rules">Use the first one</button>
             <select id="key" aria-label="Key of the song"><option value="major">in C major</option><option value="minor">in A minor</option></select></div>
-          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>r</span></div>
+          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>Δ</span></div>
           <div class="choices" id="choices-rules"></div>
         </div>
         <div class="method" id="method-random">
@@ -218,12 +226,12 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
           <p class="hint">Any chord, each as likely to be shown as another: a point of comparison.</p>
           <div class="row"><button type="button" class="primary pick" data-method="random">Use the first one</button>
             <button type="button" id="redraw">Draw others</button></div>
-          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>r</span></div>
+          <div class="choices-head"><span>chord</span><span></span><span>p̄</span><span>Δ</span></div>
           <div class="choices" id="choices-random"></div>
         </div>
       </div>
-      <p class="formula">p̄ = p̄(c | h<sub>&lt;i</sub>), mean of five copies · r = max<sub>s</sub> JS(p<sub>s</sub>(· | h′), p<sub>s</sub>(· | h)) / τ ·
-        <span style="color:var(--good)">r ≤ 1 keeps the continuity</span></p>
+      <p class="formula">p̄ = p̄(c | h<sub>&lt;i</sub>), mean of five copies · Δ = max<sub>s</sub> JS(p<sub>s</sub>(· | h′), p<sub>s</sub>(· | h)) / ε ·
+        <span style="color:var(--good)">Δ ≤ k keeps the continuity (k = <span class="k-value">1</span>)</span></p>
     </section>
 
   <section class="panel" aria-labelledby="history-title">
@@ -231,10 +239,12 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
       <h2 id="history-title">History</h2>
       <div class="row">
         <span class="busy" id="history-message" role="status"></span>
+        <button id="history-new" type="button">New history</button>
         <button id="history-copy" type="button">Copy</button>
         <button id="history-save" type="button">Download (.tsv)</button>
       </div>
     </div>
+    <p class="hint">Kept in this browser: a reload or a closed tab does not lose it. Download it to keep it elsewhere.</p>
     <div class="history" id="history"></div>
   </section>
 
@@ -248,9 +258,9 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
 
   <footer>
     <p>Models: transformers that read 8 chords, trained on a corpus of chord sequences transposed to C major or A minor;
-      other keys are read as written, and the models saw them rarely. The vocabulary has 96 chords. τ is the 0.9
-      quantile of the divergence between copies on real 8-chord windows, so r ≤ 1 means the change moves the expectation
-      no more than retraining with another seed does.</p>
+      other keys are read as written, and the models saw them rarely. The vocabulary has 96 chords. ε is the 0.9
+      quantile of the divergence between copies on real 8-chord windows, so Δ ≤ 1 means the change moves the expectation
+      no more than retraining with another seed does. The tolerance k (at the top) loosens or tightens that: Δ ≤ k.</p>
     <p id="check"></p>
   </footer>
 </div>
@@ -259,6 +269,7 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
 "use strict";
 const DATA = "data/";
 const CONTINUE_MANY = 4;
+const SESSION_KEY = "rewrite-the-past/session";
 const INTERVALS = {"": [0, 4, 7], "m": [0, 3, 7], "7": [0, 4, 7, 10], "m7": [0, 3, 7, 10], "maj7": [0, 4, 7, 11],
   "m7b5": [0, 3, 6, 10], "dim": [0, 3, 6], "aug": [0, 4, 8]};
 const ROOTS = {"C": 0, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "Ab": 8, "A": 9, "Bb": 10, "B": 11};
@@ -421,7 +432,7 @@ class Ensemble {
   constructor(manifest, size, values) {
     this.window = manifest.window;
     this.bos = manifest.bos;
-    this.tau = size.tau;
+    this.epsilon = size.epsilon;
     this.networks = size.models.map(entry => new Network(values, entry, manifest.heads, manifest.layers));
     this.chords = this.networks[0].chords;
   }
@@ -608,10 +619,10 @@ async function loadSize(hidden) {
 }
 
 function showCheck() {
-  const e = state.ensemble, ok = e.worst <= state.manifest.tolerance;
-  $("check").textContent = `Size ${state.size}: τ = ${e.tau.toFixed(4)}. Self-check against PyTorch on ` +
+  const e = state.ensemble, ok = e.worst <= state.manifest.check_tolerance;
+  $("check").textContent = `Size ${state.size}: ε = ${e.epsilon.toFixed(4)}. Self-check against PyTorch on ` +
     `${state.manifest.check_inputs.length} reference inputs: largest difference in log-probability ` +
-    `${e.worst.toExponential(1)} (${ok ? "within" : "above"} the tolerance ${state.manifest.tolerance}).`;
+    `${e.worst.toExponential(1)} (${ok ? "within" : "above"} the tolerance ${state.manifest.check_tolerance}).`;
 }
 
 /* `fresh`: a progression the user brought, against which later changes are highlighted. */
@@ -679,6 +690,8 @@ function draw(probabilities, temperature, allowed) {
 }
 
 function temperature() { return parseFloat($("temperature").value); }
+function tolerance() { return parseFloat($("tolerance").value); }
+function passes(row) { return row.movement <= tolerance(); }
 function topK() { return parseInt($("topk").value, 10); }
 
 /* Chords allowed at a position: not the chord there and not its neighbours (the corpus has no repeated chords). */
@@ -709,7 +722,7 @@ function continueBy(count) {
 
 /* ---------- replacing ---------- */
 
-/* Every chord that can go at the selected position: its plausibility after the chords before it, and r, how far it
+/* Every chord that can go at the selected position: its plausibility after the chords before it, and Δ, how far it
    moves what the copies expect after the last chord. */
 async function replacementRows() {
   const position = state.selected, chords = state.chords, e = state.ensemble;
@@ -717,7 +730,7 @@ async function replacementRows() {
   const left = e.mean(e.copies(chords.slice(0, position)));
   const rows = allowed.map(c => ({chord: c, plausibility: left[c]}));
   if (position < readStart()) {
-    rows.forEach(row => { row.r = 0; row.unread = true; });
+    rows.forEach(row => { row.movement = 0; row.unread = true; });
   } else {
     const reference = e.copies(chords);
     state.working = true;
@@ -726,11 +739,10 @@ async function replacementRows() {
     state.working = false;
     busy("");
     variants.forEach((copies, k) => {
-      rows[k].r = Math.max(...copies.map((p, s) => jensenShannon(p, reference[s]))) / e.tau;
+      rows[k].movement = Math.max(...copies.map((p, s) => jensenShannon(p, reference[s]))) / e.epsilon;
       rows[k].after = e.mean(copies);
     });
   }
-  rows.forEach(row => { row.pass = row.r <= 1; });
   return rows;
 }
 
@@ -756,7 +768,8 @@ function followsRules(chord) {
 function proposals(method) {
   if (method === RANDOM) return state.shuffled;
   const ranked = state.rows.slice().sort((a, b) => b.plausibility - a.plausibility);
-  if (method === CONTINUITY) return ranked.filter(row => row.pass);
+  /* The chords that move the expectation least first; outside the window all are 0, so plausibility breaks ties. */
+  if (method === CONTINUITY) return ranked.filter(passes).sort((a, b) => a.movement - b.movement);
   return method === RULES ? ranked.filter(row => followsRules(row.chord)) : ranked;
 }
 
@@ -780,7 +793,7 @@ async function refreshChoices() {
 function replaceWith(row, method) {
   const chords = state.chords.slice(), position = state.selected, before = names([chords[position]])[0];
   chords[position] = row.chord;
-  const how = row.unread ? method : `${method}, r = ${row.r.toFixed(2)}`;
+  const how = row.unread ? method : `${method}, Δ = ${row.movement.toFixed(2)}${method === CONTINUITY ? `, k = ${tolerance()}` : ""}`;
   setChords(chords, `${position + 1}: ${before} → ${names([row.chord])[0]} (${how})`, {keepSelection: true});
 }
 
@@ -793,6 +806,55 @@ function pickFrom(method) {
   offered.forEach(row => { p[row.chord] = row.plausibility; });
   const chord = draw(p, temperature(), offered.map(row => row.chord));
   replaceWith(offered.find(row => row.chord === chord), method);
+}
+
+/* ---------- keeping the session ---------- */
+
+/* The history and the settings are kept in the browser, so a reload or a closed tab does not lose them. Chords are
+   kept by name: a page with another vocabulary drops a session it cannot read instead of misreading it. */
+function saveSession() {
+  if (!state.manifest || !state.history.length) return;
+  const session = {at: state.at, size: state.size, tolerance: $("tolerance").value, temperature: $("temperature").value,
+    tempo: $("tempo").value, key: $("key").value,
+    history: state.history.map(entry => ({what: entry.what, chords: names(entry.chords), beats: entry.beats,
+      base: names(entry.base)}))};
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch (error) {
+    busy("This browser does not let the page keep the history: download it before closing the page.");
+  }
+}
+
+function loadSession() {
+  let session = null;
+  try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (error) { return null; }
+  if (!session || !Array.isArray(session.history) || !session.history.length) return null;
+  const ids = chords => chords.map(name => state.manifest.vocabulary.indexOf(name));
+  const history = session.history.map(entry => ({what: entry.what, chords: ids(entry.chords), beats: entry.beats,
+    base: ids(entry.base)}));
+  if (history.some(entry => entry.chords.includes(-1) || entry.base.includes(-1))) return null;
+  return {...session, history, at: Math.min(Math.max(0, session.at), history.length - 1)};
+}
+
+/* A setting kept in the session, if the page still offers it. */
+function restoreSetting(id, value) {
+  if (value === undefined) return;
+  const element = $(id);
+  if (element.tagName === "SELECT" && ![...element.options].some(option => option.value === String(value))) return;
+  element.value = value;
+}
+
+function newHistory() {
+  if (!window.confirm("Start a new history from the current progression? The history so far is deleted from this " +
+    "browser: download it first to keep it.")) return;
+  state.history = [];
+  state.at = -1;
+  busy("");
+  setChords(state.chords, "new history", {fresh: true, beats: state.beats});
+}
+
+function showTolerance() {
+  document.querySelectorAll(".k-value").forEach(element => { element.textContent = tolerance(); });
 }
 
 /* ---------- drawing ---------- */
@@ -808,6 +870,7 @@ function render() {
   $("undo").disabled = state.at <= 0;
   $("redo").disabled = state.at >= state.history.length - 1;
   $("play").disabled = $("midi").disabled = !state.chords.length;
+  saveSession();
 }
 
 function renderStrip() {
@@ -890,17 +953,17 @@ function choiceButton(chord, plausibility, row, onPick) {
   button.type = "button";
   button.className = "choice";
   const name = document.createElement("span"), track = document.createElement("span"), fill = document.createElement("span"),
-    value = document.createElement("span"), r = document.createElement("span");
-  name.className = "chord"; track.className = "track"; fill.className = "fill"; value.className = "value"; r.className = "r";
+    value = document.createElement("span"), movement = document.createElement("span");
+  name.className = "chord"; track.className = "track"; fill.className = "fill"; value.className = "value"; movement.className = "movement";
   name.textContent = state.manifest.vocabulary[chord];
   fill.style.width = `${Math.min(100, plausibility * 100)}%`;
   value.textContent = `${(plausibility * 100).toFixed(1)}%`;
   if (row) {
-    r.textContent = row.unread ? "not read" : `${row.r.toFixed(2)}`;
-    r.classList.add(row.pass ? "pass" : "fail");
+    movement.textContent = row.unread ? "not read" : `${row.movement.toFixed(2)}`;
+    movement.classList.add(passes(row) ? "pass" : "fail");
   }
   track.append(fill);
-  button.append(name, track, value, r);
+  button.append(name, track, value, movement);
   button.addEventListener("click", onPick);
   if (row && row.after) {
     button.addEventListener("mouseenter", () => { state.preview = row.after; renderExpectation(); });
@@ -928,10 +991,10 @@ function renderChoices() {
   document.querySelectorAll("button.pick, #redraw").forEach(button => { button.disabled = !ready; });
   summary.textContent = state.selected !== null && !state.rows && !state.working ? "Computing…" : "";
   if (!ready) return;
-  const passing = state.rows.filter(row => row.pass).length;
+  const passing = state.rows.filter(passes).length;
   summary.textContent = state.selected < readStart()
     ? "This chord is outside the last 8, so the model does not read it when predicting what comes next: any change keeps it."
-    : `${passing} of ${state.rows.length} chords keep what comes next (r ≤ 1). Point at a chord to see the expectation it gives.`;
+    : `${passing} of ${state.rows.length} chords keep what comes next (Δ ≤ ${tolerance()}). Point at a chord to see the expectation it gives.`;
   METHODS.forEach(method => {
     const offered = proposals(method), all = state.showAll && method !== RANDOM;
     const shown = all ? offered : offered.slice(0, topK());
@@ -1027,18 +1090,27 @@ async function copyHistory() {
   setTimeout(() => { message.textContent = ""; }, 3000);
 }
 
+function unknownMessage(unknown) {
+  return `Not in the vocabulary: ${unknown.join(", ")}. Chords are written like C, Am, G7, Fmaj7, Dm7, Bm7b5, Bdim, ` +
+    "Caug, with flats (Bb, Eb) or F#.";
+}
+
 function wire() {
   $("entry").addEventListener("submit", event => {
     event.preventDefault();
     const {ids, unknown} = readSymbols($("chords").value);
-    if (unknown.length) {
-      $("entry-message").textContent = `Not in the vocabulary: ${unknown.join(", ")}. Chords are written like C, Am, ` +
-        "G7, Fmaj7, Dm7, Bm7b5, Bdim, Caug, with flats (Bb, Eb) or F#.";
-      return;
-    }
+    if (unknown.length) { $("entry-message").textContent = unknownMessage(unknown); return; }
     $("entry-message").textContent = "";
     state.selected = null;
     setChords(ids, "typed", {fresh: true});
+  });
+  $("append").addEventListener("submit", event => {
+    event.preventDefault();
+    const {ids, unknown} = readSymbols($("append-chords").value);
+    if (unknown.length) { $("entry-message").textContent = unknownMessage(unknown); return; }
+    if (!ids.length) return;
+    $("append-chords").value = "";
+    setChords([...state.chords, ...ids], `added ${names(ids).join(" ")} (typed)`);
   });
   $("example").addEventListener("change", () => {
     const value = $("example").value;
@@ -1054,6 +1126,8 @@ function wire() {
     render();
   });
   $("temperature").addEventListener("input", () => { $("temperature-value").textContent = temperature().toFixed(2); });
+  $("temperature").addEventListener("change", saveSession);
+  $("tolerance").addEventListener("change", () => { showTolerance(); renderChoices(); saveSession(); });
   $("topk").addEventListener("change", render);
   $("continue-one").addEventListener("click", () => continueBy(1));
   $("continue-four").addEventListener("click", () => continueBy(CONTINUE_MANY));
@@ -1061,7 +1135,7 @@ function wire() {
   document.querySelectorAll("button.pick").forEach(button =>
     button.addEventListener("click", () => pickFrom(button.dataset.method)));
   $("redraw").addEventListener("click", () => { state.shuffled = shuffle(state.rows); renderChoices(); });
-  $("key").addEventListener("change", renderChoices);
+  $("key").addEventListener("change", () => { renderChoices(); saveSession(); });
   $("show-all").addEventListener("click", () => { state.showAll = !state.showAll; render(); });
   $("remove").addEventListener("click", () => {
     const chords = state.chords.slice(), position = state.selected, name = state.manifest.vocabulary[chords[position]];
@@ -1084,6 +1158,7 @@ function wire() {
     }, endPlay);
   });
   $("midi").addEventListener("click", exportMidi);
+  $("history-new").addEventListener("click", newHistory);
   $("history-copy").addEventListener("click", copyHistory);
   $("history-save").addEventListener("click", () =>
     saveFile("history.tsv", new TextEncoder().encode(historyText()), "text/tab-separated-values"));
@@ -1092,7 +1167,7 @@ function wire() {
   });
   $("beats-all").addEventListener("click", () =>
     setBeats(state.chords.map((_, i) => i), parseFloat($("beats").value)));
-  $("tempo").addEventListener("input", renderTiming);
+  $("tempo").addEventListener("input", () => { renderTiming(); saveSession(); });
 }
 
 function endPlay() {
@@ -1126,6 +1201,13 @@ async function start() {
     option.selected = hidden === m.default_hidden;
     return option;
   }));
+  const tolerances = m.tolerance || {options: [1], default: 1};
+  $("tolerance").replaceChildren(...tolerances.options.map(k => {
+    const option = document.createElement("option");
+    option.value = k; option.textContent = k;
+    option.selected = k === tolerances.default;
+    return option;
+  }));
   const blank = document.createElement("option");
   blank.value = ""; blank.textContent = "Choose…";
   $("example").replaceChildren(blank, ...m.examples.map((chords, index) => {
@@ -1133,10 +1215,26 @@ async function start() {
     option.value = index; option.textContent = chords.join(" ");
     return option;
   }));
+  const session = loadSession();
+  if (session) {
+    restoreSetting("size", session.size);
+    restoreSetting("tolerance", session.tolerance);
+    restoreSetting("temperature", session.temperature);
+    restoreSetting("tempo", session.tempo);
+    restoreSetting("key", session.key);
+    $("temperature-value").textContent = temperature().toFixed(2);
+  }
+  showTolerance();
   try {
-    await loadSize(String(m.default_hidden));
+    await loadSize($("size").value);
   } catch (error) {
     busy(error.message);
+    return;
+  }
+  if (session) {
+    state.history = session.history;
+    goTo(session.at);
+    busy(`Restored your history: ${session.history.length} versions.`);
     return;
   }
   $("example").value = "0";

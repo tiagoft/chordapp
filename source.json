@@ -10,12 +10,10 @@
     "window8/transformer/hidden256/model.safetensors": "ead91da8c1f61222daeda6e9c2503f0e9d47c0ef0d8431e63d8342017e2d18f3",
     "window8/transformer/hidden32/config.json": "git:13a1646bbe3f02f5d410256b4e127ece0ce9efda",
     "window8/transformer/hidden32/model.safetensors": "8bf1f5bd886290cff7cd3d1b43885b044daa4e17efa738035c5e846819dbe556",
-    "window8/transformer/hidden4/config.json": "git:2dc9fc7bcd5cdd4611b0cf07bd6999333d2e725f",
-    "window8/transformer/hidden4/model.safetensors": "31d4bc3de2df552ec8259d1839459851467b04c02ea099618ec48d7511b142f5",
     "window8/transformer/hidden64/config.json": "git:b54d6a812e4790ffd37fbc011b7574eb62aa7076",
     "window8/transformer/hidden64/model.safetensors": "63ba7ec6cd24a5137777eb20c02aea76a513f35ead490b4e614265c5db16451c",
     "window8/transformer/hidden8/config.json": "git:2e388b1338207d47b367087186320ac38e5e2510",
     "window8/transformer/hidden8/model.safetensors": "dd4a5aab10ac17152db63c669a9c9021c777cea87684f86e0c60dbff01f044e6"
   },
-  "page": "3edd8788aa5831974daba37f2ef047349eccef7ac4bb3a8b89384542929725db"
+  "page": "47bcf3acc63f05ac9ef9472cfef129ba49e15d0af0a8d4a25d62b473854f3692"
 }
