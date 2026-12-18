@@ -48,7 +48,7 @@ input[type=number] { width: 90px; }
 input[type=range] { accent-color: var(--blue); width: 140px; }
 button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--ink); }
-button:disabled { opacity: 0.45; cursor: default; }
+button:disabled, select:disabled { opacity: 0.45; cursor: default; }
 button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex;
@@ -110,10 +110,29 @@ h3 { font-family: var(--head); font-size: 15px; font-weight: 600; margin: 0; }
   border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: nowrap; }
 .history { display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow-y: auto; }
 .history button { text-align: left; border: 0; background: transparent; padding: 3px 6px; font-family: var(--mono);
-  font-size: 13px; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px; }
+  font-size: 13px; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 12px; }
 .history button .what { font-family: var(--text); color: var(--muted); }
 .history button[aria-current=true] { background: var(--blue-soft); }
 .history button:hover { background: var(--panel-alt); }
+.sessions select { max-width: 100%; }
+.sessions .divider { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+.drift { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.drift svg { display: block; width: 100%; overflow: visible; }
+.drift svg text { font-family: var(--text); font-size: 11px; fill: var(--muted); }
+.drift svg .grid { stroke: var(--line); stroke-width: 1; }
+.drift svg .threshold { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.drift svg .column { fill: transparent; cursor: pointer; }
+.drift svg .column:hover { fill: var(--panel-alt); }
+.drift .legend .swatch.line { background: var(--blue); height: 2px; }
+.drift .legend .swatch.step { background: var(--orange); width: 6px; height: 10px; border-radius: 2px 2px 0 0; }
+.drift .legend .swatch.dash { background: none; border-top: 1px dashed var(--muted); height: 0; }
+.drift-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; font-size: 12px; max-width: 300px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.12); }
+.drift-tip .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.drift table { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.drift th, .drift td { padding: 2px 10px 2px 0; text-align: right; }
+.drift th:nth-child(2), .drift td:nth-child(2) { text-align: left; }
+.drift summary { font-size: 13px; color: var(--muted); cursor: pointer; }
 footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; max-width: 80ch; }
 .busy { font-size: 13px; color: var(--muted); min-height: 1.2em; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -239,13 +258,39 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
       <h2 id="history-title">History</h2>
       <div class="row">
         <span class="busy" id="history-message" role="status"></span>
+        <button id="history-drift" type="button">Drift from this version</button>
         <button id="history-new" type="button">New history</button>
         <button id="history-copy" type="button">Copy</button>
         <button id="history-save" type="button">Download (.tsv)</button>
       </div>
     </div>
-    <p class="hint">Kept in this browser: a reload or a closed tab does not lose it. Download it to keep it elsewhere.</p>
+    <p class="hint">Kept in this browser: a reload or a closed tab does not lose it. Download it to keep it elsewhere.
+      Click a version and <b>Drift from this version</b> to see how far each later one moves the expectation of the
+      next chord.</p>
+    <div class="row sessions">
+      <label class="label" for="sessions">Saved sessions</label>
+      <select id="sessions"></select>
+      <button id="sessions-load" type="button">Open</button>
+      <button id="sessions-delete" type="button">Delete</button>
+      <button id="sessions-save" type="button">Save as…</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="sessions-file-save" type="button">Save to file (.json)</button>
+      <button id="sessions-file-open" type="button">Open a file…</button>
+      <input id="sessions-file" type="file" accept=".json,application/json" hidden>
+      <span class="busy" id="sessions-message" role="status"></span>
+    </div>
     <div class="history" id="history"></div>
+    <div class="drift" id="drift" hidden>
+      <p class="hint" id="drift-caption"></p>
+      <div class="legend">
+        <span><span class="swatch line"></span>Δ from the chosen version</span>
+        <span><span class="swatch step"></span>Δ from the version before</span>
+        <span><span class="swatch dash"></span>k</span>
+      </div>
+      <svg id="drift-chart" role="img" aria-labelledby="drift-caption"></svg>
+      <div class="drift-tip" id="drift-tip" hidden></div>
+      <details><summary>Table</summary><table id="drift-table"></table></details>
+    </div>
   </section>
 
   <section class="panel" aria-labelledby="next-title">
@@ -270,6 +315,7 @@ footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: co
 const DATA = "data/";
 const CONTINUE_MANY = 4;
 const SESSION_KEY = "rewrite-the-past/session";
+const SAVED_KEY = "rewrite-the-past/saved-sessions";
 const INTERVALS = {"": [0, 4, 7], "m": [0, 3, 7], "7": [0, 4, 7, 10], "m7": [0, 3, 7, 10], "maj7": [0, 4, 7, 11],
   "m7b5": [0, 3, 6, 10], "dim": [0, 3, 6], "aug": [0, 4, 8]};
 const ROOTS = {"C": 0, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "Ab": 8, "A": 9, "Bb": 10, "B": 11};
@@ -592,7 +638,7 @@ function zipOne(name, data) {
 
 const state = {manifest: null, ensembles: {}, ensemble: null, size: null, chords: [], beats: [], original: [], selected: null,
   showAll: false, history: [], at: -1, preview: null, previous: null, suggestions: false, rows: null,
-  shuffled: null, working: false};
+  shuffled: null, working: false, drift: null};
 let player = null;
 
 function names(ids) { return ids.map(c => state.manifest.vocabulary[c]); }
@@ -812,28 +858,141 @@ function pickFrom(method) {
 
 /* The history and the settings are kept in the browser, so a reload or a closed tab does not lose them. Chords are
    kept by name: a page with another vocabulary drops a session it cannot read instead of misreading it. */
-function saveSession() {
-  if (!state.manifest || !state.history.length) return;
-  const session = {at: state.at, size: state.size, tolerance: $("tolerance").value, temperature: $("temperature").value,
+function currentSession() {
+  return {at: state.at, size: state.size, tolerance: $("tolerance").value, temperature: $("temperature").value,
     tempo: $("tempo").value, key: $("key").value,
     history: state.history.map(entry => ({what: entry.what, chords: names(entry.chords), beats: entry.beats,
       base: names(entry.base)}))};
+}
+
+function saveSession() {
+  if (!state.manifest || !state.history.length) return;
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession()));
   } catch (error) {
     busy("This browser does not let the page keep the history: download it before closing the page.");
   }
 }
 
-function loadSession() {
-  let session = null;
-  try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (error) { return null; }
+/* A session as `currentSession` writes it, with chords back as ids; null if it is not one or has unknown chords. */
+function readSession(session) {
   if (!session || !Array.isArray(session.history) || !session.history.length) return null;
   const ids = chords => chords.map(name => state.manifest.vocabulary.indexOf(name));
   const history = session.history.map(entry => ({what: entry.what, chords: ids(entry.chords), beats: entry.beats,
     base: ids(entry.base)}));
   if (history.some(entry => entry.chords.includes(-1) || entry.base.includes(-1))) return null;
   return {...session, history, at: Math.min(Math.max(0, session.at), history.length - 1)};
+}
+
+function loadSession() {
+  try { return readSession(JSON.parse(localStorage.getItem(SESSION_KEY))); } catch (error) { return null; }
+}
+
+function restoreSettings(session) {
+  restoreSetting("size", session.size);
+  restoreSetting("tolerance", session.tolerance);
+  restoreSetting("temperature", session.temperature);
+  restoreSetting("tempo", session.tempo);
+  restoreSetting("key", session.key);
+  $("temperature-value").textContent = temperature().toFixed(2);
+  showTolerance();
+}
+
+/* ---------- saved sessions: several histories kept by name in this browser, or in files ---------- */
+
+function savedSessions() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function storeSessions(saved) {
+  try {
+    localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
+    return true;
+  } catch (error) {
+    $("sessions-message").textContent = "This browser has no room left for it: save it to a file instead.";
+    return false;
+  }
+}
+
+function renderSessions(selected) {
+  const saved = savedSessions(), list = $("sessions");
+  const placeholder = document.createElement("option");
+  placeholder.value = ""; placeholder.textContent = saved.length ? "Choose a saved session…" : "No saved sessions yet";
+  list.replaceChildren(placeholder, ...saved.map(entry => {
+    const option = document.createElement("option");
+    option.value = entry.name;
+    option.textContent = `${entry.name} · ${entry.session.history.length} versions · ${entry.saved.slice(0, 16).replace("T", " ")}`;
+    return option;
+  }));
+  list.value = selected && saved.some(entry => entry.name === selected) ? selected : "";
+  $("sessions-load").disabled = $("sessions-delete").disabled = !list.value;
+}
+
+function defaultSessionName() {
+  return `${new Date().toISOString().slice(0, 10)} ${names(state.chords.slice(0, 4)).join(" ")}`.trim();
+}
+
+function saveNamedSession() {
+  const name = window.prompt("Name of this session:", defaultSessionName());
+  if (!name || !name.trim()) return;
+  const saved = savedSessions(), trimmed = name.trim(), existing = saved.findIndex(entry => entry.name === trimmed);
+  if (existing >= 0 && !window.confirm(`Replace the saved session "${trimmed}"?`)) return;
+  const entry = {name: trimmed, saved: new Date().toISOString(), session: currentSession()};
+  if (existing >= 0) saved[existing] = entry; else saved.push(entry);
+  if (!storeSessions(saved)) return;
+  renderSessions(trimmed);
+  $("sessions-message").textContent = `Saved "${trimmed}".`;
+}
+
+async function openSession(raw, label) {
+  const session = readSession(raw);
+  if (!session) {
+    $("sessions-message").textContent = `${label} is not a session this page can read.`;
+    return;
+  }
+  if (!window.confirm(`Open ${label}? It replaces the current history: save that first to keep it.`)) return;
+  const size = state.size;
+  restoreSettings(session);
+  if ($("size").value !== String(size)) await loadSize($("size").value);
+  state.drift = null;
+  drawDrift();
+  state.selected = null;
+  state.rowsKey = null;
+  state.history = session.history;
+  goTo(session.at);
+  $("sessions-message").textContent = `Opened ${label}: ${session.history.length} versions.`;
+}
+
+function loadNamedSession() {
+  const entry = savedSessions().find(entry => entry.name === $("sessions").value);
+  if (entry) openSession(entry.session, `"${entry.name}"`);
+}
+
+function deleteNamedSession() {
+  const name = $("sessions").value;
+  if (!name || !window.confirm(`Delete the saved session "${name}" from this browser?`)) return;
+  if (storeSessions(savedSessions().filter(entry => entry.name !== name))) {
+    renderSessions();
+    $("sessions-message").textContent = `Deleted "${name}".`;
+  }
+}
+
+function saveSessionFile() {
+  const name = `${defaultSessionName().replace(/[^\w.-]+/g, "_")}.json`;
+  saveFile(name, new TextEncoder().encode(JSON.stringify(currentSession(), null, 1)), "application/json");
+}
+
+async function openSessionFile(file) {
+  try {
+    await openSession(JSON.parse(await file.text()), `"${file.name}"`);
+  } catch (error) {
+    $("sessions-message").textContent = `"${file.name}" is not a session this page can read.`;
+  }
 }
 
 /* A setting kept in the session, if the page still offers it. */
@@ -846,9 +1005,11 @@ function restoreSetting(id, value) {
 
 function newHistory() {
   if (!window.confirm("Start a new history from the current progression? The history so far is deleted from this " +
-    "browser: download it first to keep it.")) return;
+    "browser: save it first to keep it.")) return;
   state.history = [];
   state.at = -1;
+  state.drift = null;
+  drawDrift();
   busy("");
   setChords(state.chords, "new history", {fresh: true, beats: state.beats});
 }
@@ -869,6 +1030,7 @@ function render() {
   refreshChoices();
   $("undo").disabled = state.at <= 0;
   $("redo").disabled = state.at >= state.history.length - 1;
+  $("history-drift").disabled = state.at >= state.history.length - 1;
   $("play").disabled = $("midi").disabled = !state.chords.length;
   saveSession();
 }
@@ -1008,7 +1170,7 @@ function renderChoices() {
 function renderTiming() {
   const selected = state.selected !== null;
   $("beats").disabled = $("beats-all").disabled = !selected;
-  if (selected) $("beats").value = String(state.beats[state.selected]);
+  $("beats").value = String(selected ? state.beats[state.selected] : state.manifest.timing.default_beats);
   const total = state.beats.reduce((sum, beats) => sum + beats, 0);
   $("length").textContent = state.chords.length
     ? `${beatsText(total)} beats, ${(total * 60 / tempo()).toFixed(1)} s` : "";
@@ -1037,6 +1199,133 @@ function goTo(index) {
   if (state.selected !== null && state.selected >= state.chords.length) state.selected = null;
   state.rows = null;
   render();
+}
+
+/* ---------- drift of the history ---------- */
+
+const SVG = "http://www.w3.org/2000/svg";
+const DRIFT_SIZE = {height: 220, top: 12, right: 96, bottom: 28, left: 40, maxBar: 14, marker: 4, maxTicks: 5, maxLabels: 16};
+
+function largestDelta(copies, reference, epsilon) {
+  return Math.max(...copies.map((p, s) => jensenShannon(p, reference[s]))) / epsilon;
+}
+
+/* Each version from `start` to the newest, read as Δ is read: from the chosen version and from the version before. */
+async function driftFrom(start) {
+  const e = state.ensemble, versions = state.history.slice(start), copies = [];
+  for (let v = 0; v < versions.length; v++) {
+    $("history-message").textContent = `Reading version ${v + 1} of ${versions.length}…`;
+    copies.push(e.copies(versions[v].chords));
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  $("history-message").textContent = "";
+  return {start, size: state.size, rows: versions.map((entry, v) => ({
+    step: start + v + 1, what: entry.what, chords: names(entry.chords).join(" "),
+    fromStart: largestDelta(copies[v], copies[0], e.epsilon),
+    fromPrevious: v ? largestDelta(copies[v], copies[v - 1], e.epsilon) : null}))};
+}
+
+async function showDrift() {
+  $("history-drift").disabled = true;
+  state.drift = await driftFrom(state.at);
+  $("history-drift").disabled = state.at >= state.history.length - 1;
+  drawDrift();
+}
+
+function svgElement(name, attributes, text) {
+  const node = document.createElementNS(SVG, name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function niceStep(top, count) {
+  const raw = top / count, power = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 2.5, 5, 10].map(m => m * power).find(step => step >= raw);
+}
+
+function drawDrift() {
+  const drift = state.drift, box = $("drift");
+  box.hidden = !drift;
+  if (!drift) return;
+  const rows = drift.rows, k = tolerance(), last = rows[rows.length - 1], d = DRIFT_SIZE;
+  $("drift-caption").textContent = `From step ${drift.start + 1} to step ${last.step}, model size ${drift.size}: ` +
+    `the newest version is at Δ = ${last.fromStart.toFixed(2)} from the chosen one.`;
+  const width = Math.max(320, box.clientWidth), plot = width - d.left - d.right, height = d.height;
+  const bottom = height - d.bottom, band = plot / rows.length;
+  const values = rows.flatMap(row => [row.fromStart, row.fromPrevious ?? 0]);
+  const step = niceStep(Math.max(k, ...values) * 1.05, d.maxTicks), top = Math.ceil(Math.max(k, ...values) * 1.05 / step) * step;
+  const y = value => bottom - (value / top) * (bottom - d.top), x = index => d.left + band * (index + 0.5);
+  const chart = $("drift-chart");
+  chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  chart.setAttribute("height", height);
+  const parts = [];
+  for (let tick = 0; tick <= top + 1e-9; tick += step) {
+    parts.push(svgElement("line", {class: "grid", x1: d.left, x2: d.left + plot, y1: y(tick), y2: y(tick)}));
+    parts.push(svgElement("text", {x: d.left - 6, y: y(tick) + 4, "text-anchor": "end"}, +tick.toFixed(2)));
+  }
+  const every = Math.ceil(rows.length / d.maxLabels);
+  rows.forEach((row, index) => {
+    if (index % every === 0 || index === rows.length - 1)
+      parts.push(svgElement("text", {x: x(index), y: bottom + 16, "text-anchor": "middle"}, row.step));
+  });
+  parts.push(svgElement("text", {x: d.left + plot, y: height - 1, "text-anchor": "end"}, "step of the history"));
+  const columns = rows.map((row, index) => svgElement("rect",
+    {class: "column", x: d.left + band * index, y: d.top, width: band, height: bottom - d.top, "data-index": index}));
+  parts.push(...columns);
+  const barWidth = Math.min(d.maxBar, band * 0.4);
+  rows.forEach((row, index) => {
+    if (row.fromPrevious === null) return;
+    const h = Math.max(1, bottom - y(row.fromPrevious));
+    parts.push(svgElement("path", {fill: "var(--orange)", "pointer-events": "none", d:
+      `M${x(index) - barWidth / 2},${bottom} v${-h + 2} q0,-2 2,-2 h${barWidth - 4} q2,0 2,2 v${h - 2} z`}));
+  });
+  parts.push(svgElement("line", {class: "threshold", x1: d.left, x2: d.left + plot, y1: y(k), y2: y(k)}));
+  parts.push(svgElement("text", {x: d.left + plot + 6, y: y(k) + 4}, `k = ${k}`));
+  parts.push(svgElement("polyline", {fill: "none", stroke: "var(--blue)", "stroke-width": 2, "pointer-events": "none",
+    points: rows.map((row, index) => `${x(index)},${y(row.fromStart)}`).join(" ")}));
+  rows.forEach((row, index) => parts.push(svgElement("circle", {cx: x(index), cy: y(row.fromStart), r: d.marker,
+    fill: "var(--blue)", stroke: "var(--panel)", "stroke-width": 2, "pointer-events": "none"})));
+  const labelY = Math.abs(y(last.fromStart) - y(k)) < 12 ? y(last.fromStart) - 10 : y(last.fromStart) + 4;
+  parts.push(svgElement("text", {x: x(rows.length - 1) + 8, y: labelY}, `Δ ${last.fromStart.toFixed(2)}`));
+  chart.replaceChildren(...parts);
+  columns.forEach(column => {
+    column.addEventListener("mousemove", event => showDriftTip(rows[+column.dataset.index], event));
+    column.addEventListener("mouseleave", () => { $("drift-tip").hidden = true; });
+    column.addEventListener("click", () => goTo(rows[+column.dataset.index].step - 1));
+  });
+  fillDriftTable(rows);
+}
+
+function showDriftTip(row, event) {
+  const tip = $("drift-tip"), area = $("drift").getBoundingClientRect();
+  tip.replaceChildren();
+  const line = (label, value) => {
+    const p = document.createElement("div"), number = document.createElement("span");
+    number.className = "num"; number.textContent = value;
+    p.append(`${label} `, number);
+    return p;
+  };
+  const title = document.createElement("div");
+  title.textContent = `Step ${row.step}: ${row.what}`;
+  tip.append(title, line("from the chosen version", row.fromStart.toFixed(2)));
+  if (row.fromPrevious !== null) tip.append(line("from the version before", row.fromPrevious.toFixed(2)));
+  tip.hidden = false;
+  const left = Math.min(event.clientX - area.left + 12, area.width - tip.offsetWidth);
+  tip.style.left = `${Math.max(0, left)}px`;
+  tip.style.top = `${event.clientY - area.top + 12}px`;
+}
+
+function fillDriftTable(rows) {
+  const cell = (tag, text) => { const c = document.createElement(tag); c.textContent = text; return c; };
+  const head = document.createElement("tr");
+  head.append(...["step", "change", "from the chosen version", "from the version before"].map(t => cell("th", t)));
+  $("drift-table").replaceChildren(head, ...rows.map(row => {
+    const tr = document.createElement("tr");
+    tr.append(cell("td", row.step), cell("td", row.what), cell("td", row.fromStart.toFixed(2)),
+      cell("td", row.fromPrevious === null ? "" : row.fromPrevious.toFixed(2)));
+    return tr;
+  }));
 }
 
 /* ---------- wiring ---------- */
@@ -1123,11 +1412,13 @@ function wire() {
   $("size").addEventListener("change", async () => {
     await loadSize($("size").value);
     state.rowsKey = null;
+    state.drift = null;
+    drawDrift();
     render();
   });
   $("temperature").addEventListener("input", () => { $("temperature-value").textContent = temperature().toFixed(2); });
   $("temperature").addEventListener("change", saveSession);
-  $("tolerance").addEventListener("change", () => { showTolerance(); renderChoices(); saveSession(); });
+  $("tolerance").addEventListener("change", () => { showTolerance(); renderChoices(); drawDrift(); saveSession(); });
   $("topk").addEventListener("change", render);
   $("continue-one").addEventListener("click", () => continueBy(1));
   $("continue-four").addEventListener("click", () => continueBy(CONTINUE_MANY));
@@ -1159,6 +1450,20 @@ function wire() {
   });
   $("midi").addEventListener("click", exportMidi);
   $("history-new").addEventListener("click", newHistory);
+  $("history-drift").addEventListener("click", showDrift);
+  $("sessions").addEventListener("change", () => {
+    $("sessions-load").disabled = $("sessions-delete").disabled = !$("sessions").value;
+  });
+  $("sessions-save").addEventListener("click", saveNamedSession);
+  $("sessions-load").addEventListener("click", loadNamedSession);
+  $("sessions-delete").addEventListener("click", deleteNamedSession);
+  $("sessions-file-save").addEventListener("click", saveSessionFile);
+  $("sessions-file-open").addEventListener("click", () => $("sessions-file").click());
+  $("sessions-file").addEventListener("change", () => {
+    const file = $("sessions-file").files[0];
+    $("sessions-file").value = "";
+    if (file) openSessionFile(file);
+  });
   $("history-copy").addEventListener("click", copyHistory);
   $("history-save").addEventListener("click", () =>
     saveFile("history.tsv", new TextEncoder().encode(historyText()), "text/tab-separated-values"));
@@ -1216,15 +1521,9 @@ async function start() {
     return option;
   }));
   const session = loadSession();
-  if (session) {
-    restoreSetting("size", session.size);
-    restoreSetting("tolerance", session.tolerance);
-    restoreSetting("temperature", session.temperature);
-    restoreSetting("tempo", session.tempo);
-    restoreSetting("key", session.key);
-    $("temperature-value").textContent = temperature().toFixed(2);
-  }
+  if (session) restoreSettings(session);
   showTolerance();
+  renderSessions();
   try {
     await loadSize($("size").value);
   } catch (error) {
